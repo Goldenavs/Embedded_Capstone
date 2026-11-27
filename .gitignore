@@ -1,0 +1,30 @@
+# Secrets & Credentials (NEVER COMMIT)
+firmware/include/secrets.h
+firmware/src/secrets.h
+*.pem
+*.crt
+*.key
+.env
+.env.*
+!.env.example
+
+# Node / Companion App
+app/node_modules/
+app/dist/
+app/.vite/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# PlatformIO / Arduino / C++
+firmware/.pio/
+firmware/.vscode/
+*.o
+*.elf
+*.bin
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
