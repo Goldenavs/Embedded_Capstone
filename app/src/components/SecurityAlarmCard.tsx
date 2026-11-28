@@ -14,7 +14,7 @@ export function SecurityAlarmCard({
   const isClosed = telemetry.doorState === 'CLOSED';
 
   return (
-    <section className="rounded-brutal shadow-brutal overflow-hidden border-2 border-[var(--ink)] bg-[var(--paper)]">
+    <section className="rounded-brutal shadow-brutal flex flex-1 flex-col overflow-hidden border-2 border-[var(--ink)] bg-[var(--paper)]">
       {/* Window Titlebar */}
       <div className="flex items-center justify-between border-b-2 border-[var(--ink)] bg-[var(--ink)] px-4 py-2 text-[var(--canvas)]">
         <span className="font-mono-ui text-[11px] font-bold uppercase tracking-[0.18em]">
@@ -22,8 +22,8 @@ export function SecurityAlarmCard({
         </span>
         <div className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-[2px] border border-[var(--canvas)] bg-[var(--sage)]" />
-          <span className="h-2.5 w-2.5 rounded-[2px] border border-[var(--canvas)] bg-[var(--warning)]" />
-          <span className="h-2.5 w-2.5 rounded-[2px] border border-[var(--canvas)] bg-[var(--danger)]" />
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-[var(--canvas)] bg-[var(--accent-soft)]" />
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-[var(--canvas)] bg-[var(--accent)]" />
         </div>
       </div>
 

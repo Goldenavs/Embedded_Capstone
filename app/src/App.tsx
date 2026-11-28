@@ -27,7 +27,7 @@ export function App() {
   }, [isDark]);
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] pb-24 text-[var(--ink)] md:pb-10">
+    <div className="flex min-h-screen flex-col bg-[var(--canvas)] pb-20 text-[var(--ink)] md:pb-0">
       <AnimatePresence>{showSplash && <SplashScreen />}</AnimatePresence>
 
       <Navbar
@@ -38,7 +38,7 @@ export function App() {
         onToggleTheme={() => setIsDark((prev) => !prev)}
       />
 
-      <main className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="flex w-full flex-1 flex-col space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         {/* Global Forced-Entry Alert Banner */}
         <AnimatePresence>
           {telemetry.alarmActive && (
@@ -73,6 +73,7 @@ export function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18, ease: [0.16, 0.84, 0.44, 1] }}
+            className="flex flex-1 flex-col"
           >
             {activeTab === 'deadbolt' && (
               <LockControlCard telemetry={telemetry} onSendCommand={sendCommand} />
