@@ -35,17 +35,22 @@ export function Navbar({
   return (
     <>
       {/* Top Navbar (Desktop & Compact Mobile Header) */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold tracking-tight">Smart Access</span>
-            <span className="hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] sm:inline-block">
-              BEC039-Capstone-Thing-Nave
+      <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--canvas)]">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+          <div className="flex items-center gap-2.5">
+            <div className="rounded-brutal shadow-brutal-sm flex h-8 w-8 items-center justify-center border-2 border-[var(--ink)] bg-[var(--accent)] text-[var(--accent-ink)]">
+              <Lock className="h-4 w-4" />
+            </div>
+            <span className="font-display text-lg font-black tracking-[-0.03em]">
+              SMART ACCESS
+            </span>
+            <span className="font-mono-ui rounded-brutal hidden border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink)] sm:inline-block">
+              BEC039-NAVE
             </span>
           </div>
 
           {/* Desktop Tab Navigation */}
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-1.5 md:flex">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
               const isActive = activeTab === id;
               return (
@@ -54,20 +59,20 @@ export function Navbar({
                   type="button"
                   onClick={() => onTabChange(id)}
                   className={cn(
-                    'relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                    'font-mono-ui rounded-brutal relative flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors',
                     isActive
-                      ? 'text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                      ? 'text-[var(--accent-ink)]'
+                      : 'text-[var(--ink-soft)] hover:text-[var(--ink)]',
                   )}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="activeNavPillDesktop"
-                      className="absolute inset-0 rounded-lg bg-[var(--bg-subtle)]"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      className="rounded-brutal shadow-brutal-sm absolute inset-0 border-2 border-[var(--ink)] bg-[var(--accent)]"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                     />
                   )}
-                  <Icon className="relative z-10 h-4 w-4" />
+                  <Icon className="relative z-10 h-3.5 w-3.5" />
                   <span className="relative z-10">{label}</span>
                 </button>
               );
@@ -75,15 +80,30 @@ export function Navbar({
           </nav>
 
           {/* Right Controls: MQTT Status & Theme Toggle */}
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium capitalize text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2.5">
+            <span
+              className={cn(
+                'font-mono-ui rounded-brutal shadow-brutal-sm flex items-center gap-1.5 border-2 border-[var(--ink)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#241725]',
+                connectionStatus === 'connected'
+                  ? 'bg-[var(--sage)]'
+                  : 'bg-[var(--accent-soft)]',
+              )}
+            >
+              <span
+                className={cn(
+                  'h-2 w-2 rounded-full border border-[#241725]',
+                  connectionStatus === 'connected'
+                    ? 'animate-pulse bg-[#241725]'
+                    : 'bg-[#FAF5E8]',
+                )}
+              />
               {connectionStatus}
             </span>
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label="Toggle theme"
-              className="rounded-lg border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              className="btn-brutal-sm flex h-8 w-8 items-center justify-center bg-[var(--paper)] text-[var(--ink)]"
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -94,9 +114,9 @@ export function Navbar({
       {/* Bottom Navbar (Mobile) */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[var(--ink)] bg-[var(--canvas)] md:hidden"
       >
-        <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
+        <div className="grid grid-cols-4 gap-1.5 px-2 py-2">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const isActive = activeTab === id;
             return (
@@ -105,17 +125,17 @@ export function Navbar({
                 type="button"
                 onClick={() => onTabChange(id)}
                 className={cn(
-                  'relative flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-xs font-medium',
+                  'font-mono-ui rounded-brutal relative flex cursor-pointer flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-bold uppercase tracking-wider',
                   isActive
-                    ? 'text-[var(--text-primary)]'
-                    : 'text-[var(--text-secondary)]',
+                    ? 'text-[var(--accent-ink)]'
+                    : 'text-[var(--ink-soft)]',
                 )}
               >
                 {isActive && (
                   <motion.span
                     layoutId="activeNavPillMobile"
-                    className="absolute inset-0 rounded-lg bg-[var(--bg-subtle)]"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="rounded-brutal shadow-brutal-sm absolute inset-0 border-2 border-[var(--ink)] bg-[var(--accent)]"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   />
                 )}
                 <Icon className="relative z-10 h-4 w-4" />
