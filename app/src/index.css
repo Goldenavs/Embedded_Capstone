@@ -27,24 +27,24 @@
 }
 
 .dark {
-  --canvas: #161017;
-  --paper: #211822;
-  --shade: #2d212f;
-  --ink: #f1e3c4;
-  --shadow-ink: #0b070c;
-  --ink-soft: #d7c7b2;
-  --muted: #af8eb1;
+  --canvas: #271f29;
+  --paper: #322835;
+  --shade: #3e3242;
+  --ink: #e8d8bc;
+  --shadow-ink: #18121a;
+  --ink-soft: #cdbed0;
+  --muted: #a893ac;
 
   --accent: #af8eb1;
-  --accent-strong: #967399;
+  --accent-strong: #9a789d;
   --accent-soft: #774d78;
-  --accent-wash: #332235;
-  --accent-ink: #161017;
+  --accent-wash: #413144;
+  --accent-ink: #1f1721;
 
   --sage: #b7d0cc;
   --warning: #e6b37e;
   --danger: #e36d5b;
-  --danger-wash: #3b1b20;
+  --danger-wash: #46262b;
 }
 
 body {

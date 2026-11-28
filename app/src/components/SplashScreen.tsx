@@ -19,7 +19,7 @@ export function SplashScreen() {
           <ShieldCheck className="h-7 w-7" />
         </div>
         <h1 className="font-display text-3xl font-black tracking-[-0.03em]">
-          SMART ACCESS
+          CPE461 Capstone
         </h1>
         <p className="font-mono-ui mt-2 rounded border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--ink)]">
           BEC039 · INITIALIZING

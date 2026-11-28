@@ -36,16 +36,13 @@ export function Navbar({
     <>
       {/* Top Navbar (Desktop & Compact Mobile Header) */}
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--canvas)]">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+        <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
             <div className="rounded-brutal shadow-brutal-sm flex h-8 w-8 items-center justify-center border-2 border-[var(--ink)] bg-[var(--accent)] text-[var(--accent-ink)]">
               <Lock className="h-4 w-4" />
             </div>
             <span className="font-display text-lg font-black tracking-[-0.03em]">
-              SMART ACCESS
-            </span>
-            <span className="font-mono-ui rounded-brutal hidden border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink)] sm:inline-block">
-              BEC039-NAVE
+              CPE461 Capstone
             </span>
           </div>
 
@@ -83,7 +80,7 @@ export function Navbar({
           <div className="flex items-center gap-2.5">
             <span
               className={cn(
-                'font-mono-ui rounded-brutal shadow-brutal-sm flex items-center gap-1.5 border-2 border-[var(--ink)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#241725]',
+                'font-mono-ui rounded-brutal shadow-brutal-sm flex h-8 items-center gap-1.5 border-2 border-[var(--ink)] px-2.5 text-[10px] font-bold uppercase tracking-wider text-[#241725]',
                 connectionStatus === 'connected'
                   ? 'bg-[var(--sage)]'
                   : 'bg-[var(--accent-soft)]',

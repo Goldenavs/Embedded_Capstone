@@ -38,7 +38,7 @@ export function App() {
         onToggleTheme={() => setIsDark((prev) => !prev)}
       />
 
-      <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+      <main className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         {/* Global Forced-Entry Alert Banner */}
         <AnimatePresence>
           {telemetry.alarmActive && (
