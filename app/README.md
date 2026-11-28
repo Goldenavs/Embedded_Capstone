@@ -1,44 +1,32 @@
-# Companion Web Dashboard
+# React + TypeScript + Vite
 
-Frontend companion dashboard built with **React 18**, **TypeScript**, **Vite**, and **Tailwind CSS** for real-time door control, security monitoring, visitor access approval, and audit log analytics.
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
----
+Currently, two official plugins are available:
 
-## Planned Directory Structure
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-```text
-app/
-├── src/
-│   ├── components/
-│   │   ├── AuditLogTable.tsx      # Member 4: Timestamped logs, triggerSource filters & CSV export
-│   │   ├── LockControlCard.tsx    # Member 1: Live status, Lock/Unlock, Auto-Lock toggle & 5s–60s slider
-│   │   ├── SecurityAlarmCard.tsx  # Member 2: OPEN/CLOSED badge, forced-entry banner & Silence Alarm
-│   │   └── VisitorAccessCard.tsx  # Member 3: Live Approve/Deny prompt & Guest Mode toggle
-│   ├── hooks/
-│   │   └── useAwsIotMqtt.ts       # Cognito WebSocket MQTT connection & pub/sub hook
-│   ├── lib/
-│   │   └── supabaseClient.ts      # Supabase JS client initialization
-│   ├── App.tsx
-│   └── main.tsx
-├── .env.example                   # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, Cognito Pool ID, etc.
-├── package.json
-└── README.md
+## React Compiler
+
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+
+## Expanding the Oxlint configuration
+
+If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
 ```
 
----
-
-## Setup & Dependencies
-
-1. Initialize the Vite + React + TypeScript project inside `app/` (if not yet scaffolded).
-2. Install required client dependencies:
-
-```bash
-npm install mqtt @supabase/supabase-js lucide-react clsx tailwind-merge
-```
-
-3. Configure environment variables in `app/.env` (never commit `.env`):
-   - `VITE_AWS_REGION=us-west-2`
-   - `VITE_AWS_IOT_ENDPOINT=a1vzvyrus3qan7-ats.iot.us-west-2.amazonaws.com`
-   - `VITE_COGNITO_IDENTITY_POOL_ID=<your-identity-pool-id>`
-   - `VITE_SUPABASE_URL=https://<PROJECT_ID>.supabase.co`
-   - `VITE_SUPABASE_ANON_KEY=<ANON_KEY>`
+See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.

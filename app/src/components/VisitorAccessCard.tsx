@@ -1,0 +1,97 @@
+import { BellRing, Check, Monitor, VolumeX, X } from 'lucide-react';
+import type { CommandPayload, TelemetryPayload } from '../types/door';
+
+interface VisitorAccessCardProps {
+  telemetry: TelemetryPayload;
+  onSendCommand: (payload: CommandPayload) => void;
+}
+
+export function VisitorAccessCard({
+  telemetry,
+  onSendCommand,
+}: VisitorAccessCardProps) {
+  return (
+    <section className="rounded-brutal shadow-brutal flex flex-1 flex-col overflow-hidden border-2 border-[var(--ink)] bg-[var(--paper)]">
+      {/* Window Titlebar */}
+      <div className="flex items-center justify-between border-b-2 border-[var(--ink)] bg-[var(--ink)] px-4 py-2 text-[var(--canvas)]">
+        <span className="font-mono-ui text-[11px] font-bold uppercase tracking-[0.18em]">
+          FEATURE 03 · VISITOR & SMART DISPLAY
+        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-[var(--canvas)] bg-[var(--sage)]" />
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-[var(--canvas)] bg-[var(--accent-soft)]" />
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-[var(--canvas)] bg-[var(--accent)]" />
+        </div>
+      </div>
+
+      <div className="space-y-6 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <span className="font-mono-ui rounded-brutal inline-block border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink)]">
+              MEMBER 3 · DOORBELL & SSD1306 OLED
+            </span>
+            <h1 className="font-display mt-2 text-3xl font-black tracking-[-0.03em] sm:text-4xl">
+              VISITOR ACCESS
+            </h1>
+            <p className="mt-1 text-sm text-[var(--ink-soft)]">
+              Approve/deny doorbell requests and control Guest Mode chime.
+            </p>
+          </div>
+
+          <span className="font-mono-ui rounded-brutal shadow-brutal-sm flex items-center gap-1.5 border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+            {telemetry.guestModeActive ? (
+              <VolumeX className="h-3.5 w-3.5" />
+            ) : (
+              <BellRing className="h-3.5 w-3.5" />
+            )}
+            GUEST MODE: {telemetry.guestModeActive ? 'ON' : 'OFF'}
+          </span>
+        </div>
+
+        {/* Mini OLED Display Preview Placeholder */}
+        <div className="rounded-brutal border-2 border-[var(--ink)] bg-[#161017] p-4 text-[#B7D0CC]">
+          <div className="font-mono-ui flex items-center justify-between text-[10px] uppercase tracking-widest opacity-80">
+            <span className="flex items-center gap-1.5">
+              <Monitor className="h-3 w-3" /> 0.96&quot; OLED PREVIEW
+            </span>
+            <span>I2C · 0x3C</span>
+          </div>
+          <div className="font-mono-ui mt-2 space-y-1 text-xs">
+            <p>=== SMART DEADBOLT ===</p>
+            <p>State: {telemetry.lockState}</p>
+            <p className="text-[#AF8EB1]">Waiting for visitor...</p>
+          </div>
+        </div>
+
+        {/* 3D Action Buttons */}
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => onSendCommand({ command: 'UNLOCK' })}
+            className="btn-brutal font-display flex h-13 items-center justify-center gap-2 bg-[var(--accent)] px-6 text-base font-bold text-[var(--accent-ink)] hover:bg-[var(--accent-strong)]"
+          >
+            <Check className="h-5 w-5" />
+            Approve (Unlock)
+          </button>
+          <button
+            type="button"
+            onClick={() => onSendCommand({ command: 'LOCK' })}
+            className="btn-brutal font-display flex h-13 items-center justify-center gap-2 bg-[var(--paper)] px-6 text-base font-bold text-[var(--ink)] hover:bg-[var(--shade)]"
+          >
+            <X className="h-5 w-5" />
+            Deny
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onSendCommand({ guestModeActive: !telemetry.guestModeActive })
+            }
+            className="btn-brutal font-display flex h-13 items-center justify-center gap-2 bg-[var(--accent-soft)] px-6 text-base font-bold text-[#241725]"
+          >
+            Toggle Guest Mode
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
