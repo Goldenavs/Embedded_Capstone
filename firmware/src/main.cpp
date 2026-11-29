@@ -1,0 +1,23 @@
+#include "shared_state.h"
+#include "feature1_lock.h"
+#include "feature2_security.h"
+#include "feature3_visitor.h"
+#include "feature4_telemetry.h"
+
+void setup() {
+  Serial.begin(115200);
+
+  initFeature3Visitor();
+  initFeature1Lock();
+  initFeature2Security();
+  initFeature4Telemetry();
+
+  applyLockState(LOCKED, "BOOT");
+}
+
+void loop() {
+  handleFeature4Telemetry();
+  handleFeature1Lock();
+  handleFeature2Security();
+  handleFeature3Visitor();
+}

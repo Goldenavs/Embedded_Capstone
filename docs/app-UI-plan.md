@@ -100,16 +100,16 @@ All primary and secondary action buttons use the **hard-offset 3D press effect**
 ## 5. Layout, Splash Screen & Navigation Architecture
 
 ### 5.1 Splash Screen (Initial Load)
-- Displays on initial launch (`~1.2s`) on `--canvas` (`#F1E3C4` / `#161017`).
-- Framed neo-brutalist badge with `border-2`, `.shadow-brutal`, animated shield/deadbolt icon in `#774D78`, `Space Grotesk` brand title, and `JetBrains Mono` subtitle (`BEC039 · INITIALIZING`).
+- Displays on initial launch (`~1.2s`) on `--canvas` (`#F1E3C4` / `#271F29`).
+- Framed neo-brutalist badge with `border-2`, `.shadow-brutal`, animated shield/deadbolt icon in `#774D78`, `Space Grotesk` brand title (**CPE461 Capstone**), and `JetBrains Mono` subtitle (`BEC039 · INITIALIZING`).
 - Exits smoothly via Framer Motion `AnimatePresence`.
 
 ### 5.2 Responsive Navigation (Top on Web, Bottom on Mobile)
 - **Desktop / Tablet (`md:` and up):**
   - Sticky **Top Navbar** (`border-b-2 border-[var(--ink)] bg-[var(--canvas)]`):
-    - Left: Brand mark + `BEC039-Capstone-Thing-Nave` mono badge
+    - Left: Brand mark + **CPE461 Capstone** title
     - Center: 4 Feature Screen tabs (`JetBrains Mono`, uppercase) with shared `layoutId` active pill in `--accent` / `--accent-wash`
-    - Right: Live AWS IoT MQTT status badge + Light/Dark theme toggle button (`.shadow-brutal-sm`)
+    - Right: Live AWS IoT MQTT status badge + Light/Dark theme toggle button (`.shadow-brutal-sm`, matching `h-8` height)
 - **Mobile (`< md`):**
   - Compact top bar (Brand + MQTT status dot + Theme toggle).
   - Fixed **Bottom Navbar** (`border-t-2 border-[var(--ink)] bg-[var(--canvas)]`) with 4 icon + uppercase mono label tabs (`Deadbolt`, `Security`, `Visitor`, `Audit`).

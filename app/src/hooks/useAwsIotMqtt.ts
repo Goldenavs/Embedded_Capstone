@@ -19,7 +19,7 @@ export function useAwsIotMqtt() {
   const [telemetry, setTelemetry] = useState<TelemetryPayload>(DEFAULT_TELEMETRY);
 
   const sendCommand = useCallback((payload: CommandPayload) => {
-    // Skeleton stub: will publish JSON payload to devices/BEC039-Capstone-Thing-Nave/commands
+    // Skeleton stub: will publish JSON payload to devices/<YOUR_THING_NAME>/commands
     setTelemetry((prev) => ({
       ...prev,
       ...(payload.command === 'LOCK' ? { lockState: 'LOCKED', triggerSource: 'APP_REMOTE' } : {}),

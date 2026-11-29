@@ -4,19 +4,20 @@ Modular ESP32 firmware for the **Smart Access & Door Security System**, built on
 
 ---
 
-## Planned Directory Structure
+## Directory Structure
 
 ```text
 firmware/
 ├── include/
 │   └── secrets.h.example    # Template for Wi-Fi & AWS IoT Core TLS certificates
 ├── src/
-│   ├── shared_state.h       # Shared enums, state variables, pin definitions & display helpers
+│   ├── shared_state.h       # Shared enums, state variables, pin definitions & topic config
 │   ├── feature1_lock.h      # SG90 servo actuation, manual override button & auto-lock timer
 │   ├── feature2_security.h  # MC-38 reed switch sensing, forced-entry & buzzer alarm logic
 │   ├── feature3_visitor.h   # Doorbell button, Guest Mode & SSD1306 OLED visitor prompts
 │   ├── feature4_telemetry.h # Wi-Fi/MQTT auto-reconnect & JSON telemetry serializer
-│   └── main.cpp             # setup(), loop(), and MQTT messageHandler()
+│   └── main.cpp             # setup(), loop(), and module orchestration
+├── platformio.ini           # PlatformIO esp32dev config & library dependencies
 └── README.md
 ```
 
@@ -38,8 +39,8 @@ firmware/
 
 | Direction | Topic | Purpose |
 | :--- | :--- | :--- |
-| **Publish (Telemetry)** | `devices/BEC039-Capstone-Thing-Nave/data` | Published on lock state change, door open/close, alarm trigger, or doorbell press |
-| **Subscribe (Commands)** | `devices/BEC039-Capstone-Thing-Nave/commands` | Receives remote lock/unlock, silence alarm, auto-lock duration, and guest mode updates |
+| **Publish (Telemetry)** | `devices/<YOUR_THING_NAME>/data` | Published on lock state change, door open/close, alarm trigger, or doorbell press |
+| **Subscribe (Commands)** | `devices/<YOUR_THING_NAME>/commands` | Receives remote lock/unlock, silence alarm, auto-lock duration, and guest mode updates |
 
 ---
 
