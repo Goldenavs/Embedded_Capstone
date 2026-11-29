@@ -1,8 +1,8 @@
-# Smart Access & Door Security System
+# CPE461 Capstone — Smart Access & Door Security System
 
 > **IoT-Enabled Deadbolt with Intrusion Detection, Visitor Access & Cloud Telemetry**
 
-Expanding the baseline BEC039 AWS IoT Core door lock prototype (`board-esp32-devkit-c-v4`) into a 4-feature hardware-and-software system with real-time MQTT control, automated security enforcement, visitor doorbell workflows, and persistent cloud audit trails.
+A 4-feature hardware-and-software smart door security system built on ESP32 (`board-esp32-devkit-c-v4`), AWS IoT Core (TLS MQTT & Cognito WebSockets), Supabase PostgreSQL, and a React + TypeScript + Tailwind CSS companion dashboard.
 
 ---
 
@@ -10,47 +10,52 @@ Expanding the baseline BEC039 AWS IoT Core door lock prototype (`board-esp32-dev
 
 ```text
 Embedded_Capstone/
-├── app/          # React 18 + TypeScript + Vite + Tailwind CSS companion dashboard
+├── app/          # React + TypeScript + Vite + Tailwind CSS v4 companion dashboard
 ├── cloud/        # AWS IoT Core rules, Cognito IAM policy, and Supabase PostgreSQL schema
-├── docs/         # 8-day execution roadmap & live defense verification checklist
+├── docs/         # UI design system plan and project specification PDF
 ├── firmware/     # Modular ESP32 C++ firmware (PlatformIO / Arduino) & MQTT protocol
 ├── hardware/     # Bill of Materials (BOM), ESP32 GPIO pinout, wiring & power safety
+├── .github/      # Frontend CI checks, Auto PR Summary workflow, and PR template
 ├── .gitignore
 └── README.md
 ```
 
 | Folder | Description | Documentation |
 | :--- | :--- | :--- |
-| `firmware/` | ESP32 C++ firmware modules, libraries, and MQTT JSON schemas | [firmware/README.md](./firmware/README.md) |
-| `app/` | Companion web dashboard (React, Vite, Tailwind, AWS IoT WebSockets, Supabase) | [app/README.md](./app/README.md) |
-| `cloud/` | AWS IoT Core Rule SQL, Cognito Identity Pool policy, and `door_logs` SQL | [cloud/README.md](./cloud/README.md) |
+| `firmware/` | ESP32 C++ firmware modules, PlatformIO config, `secrets.h.example`, and MQTT schemas | [firmware/README.md](./firmware/README.md) |
+| `app/` | Companion web/mobile dashboard (4 feature screens, Neo-Brutalist UI) | [app/package.json](./app/package.json) |
+| `cloud/` | AWS IoT Core setup checklist, Rule SQL, Cognito policy, and `door_logs` SQL | [cloud/README.md](./cloud/README.md) |
 | `hardware/` | BOM, GPIO pinout table, wiring notes, and power safety guidelines | [hardware/README.md](./hardware/README.md) |
-| `docs/` | 4-phase roadmap (Days 1–8) and 4-demo defense checklist | [docs/README.md](./docs/README.md) |
+| `docs/` | Companion App UI & Design System Plan | [docs/app-UI-plan.md](./docs/app-UI-plan.md) |
 
 ---
 
-## Project Objectives
+## Quick Start for Teammates
 
-1. **Two-Way Cloud Communication:** Establish secure TLS MQTT between the ESP32 and AWS IoT Core, plus real-time WebSocket MQTT connectivity for the companion app.
-2. **4 Vertical-Slice Features:** Divide work across four team members so everyone contributes to both ESP32 firmware/wiring and companion app development.
-3. **Local Visual & Audio Feedback:** Provide status and alerts via Red/Green LEDs, a `0.96"` I2C OLED (`SSD1306`), and an active piezo buzzer alongside physical manual override and doorbell buttons.
-4. **Persistent Audit Trail:** Persist hardware state transitions into Supabase PostgreSQL via AWS IoT Rules for historical security auditing and CSV export.
+### 1. Companion App (`app/`)
+```bash
+cd app
+cp .env.example .env   # Fill in your group's AWS & Supabase credentials
+npm install
+npm run dev
+```
+
+### 2. ESP32 Firmware (`firmware/`)
+```bash
+cd firmware
+cp include/secrets.h.example include/secrets.h   # Fill in Wi-Fi & AWS IoT certs
+```
+Open `firmware/` in VS Code with the **PlatformIO** extension to build and upload to `esp32dev`.
+
+> **Important:** Never commit `app/.env` or `firmware/include/secrets.h` — both are excluded in `.gitignore`.
 
 ---
 
 ## 4-Member Feature Ownership Matrix
 
-| Member & Feature | Hardware Scope | Companion App Scope |
+| Member & Feature | Firmware & Hardware (`firmware/`) | Companion App (`app/src/components/`) |
 | :--- | :--- | :--- |
-| **Member 1**<br>*Smart Deadbolt & Auto-Lock Engine* | SG90 servo (`GPIO 13`), Manual Override Button (`GPIO 16`), Red/Green LEDs (`GPIO 2` / `GPIO 26`), dedicated 5V rail, non-blocking PWM & auto-lock timer | **Lock Control Panel:** live `LOCKED` / `UNLOCKED` status, Lock/Unlock buttons, Auto-Lock toggle, and `5s–60s` duration slider |
-| **Member 2**<br>*Door Ajar & Forced-Entry Security* | MC-38 Magnetic Reed Switch (`GPIO 33`) & Active Piezo Buzzer (`GPIO 32`) for forced-entry and door-ajar alarms | **Door Integrity Monitor:** `OPEN` / `CLOSED` badge, forced-entry alert banner, Ajar timeout setting, and Silence Alarm button |
-| **Member 3**<br>*Visitor Doorbell & Smart Door Display* | Outside Doorbell Button (`GPIO 14`) & `0.96"` I2C OLED `SSD1306` (`GPIO 21/22`) rendering lock status, AWS status, and visitor prompts | **Visitor Access Card:** live Approve / Deny prompt and Guest Mode toggle |
-| **Member 4**<br>*Cloud Telemetry & Audit Log Analytics* | Wi-Fi / MQTT auto-reconnect state machine, JSON telemetry serializer, and AWS IoT Rule routing to Supabase | **Audit Log Table:** timestamps, states, trigger source filters, and CSV export |
-
----
-
-## Baseline Prototype Context (BEC039 Wokwi Build)
-
-- **MCU:** `board-esp32-devkit-c-v4`
-- **Baseline Peripherals:** SG90 Servo on `GPIO 13` (`0°` Locked / `90°` Unlocked), Manual Override Button on `GPIO 16`, Red LED (`330Ω`) on `GPIO 2`
-- **Connectivity:** `secrets.h` TLS MQTT connectivity to AWS IoT Core (`us-west-2`)
+| **Member 1**<br>*Smart Deadbolt & Auto-Lock Engine* | `feature1_lock.h` — SG90 servo (`GPIO 13`), Manual Override (`GPIO 16`), Red/Green LEDs (`GPIO 2` / `GPIO 26`), dedicated 5V rail & auto-lock timer | `LockControlCard.tsx` — live `LOCKED` / `UNLOCKED` status, Lock/Unlock buttons, Auto-Lock toggle & `5s–60s` slider |
+| **Member 2**<br>*Door Ajar & Forced-Entry Security* | `feature2_security.h` — MC-38 Reed Switch (`GPIO 33`) & Active Piezo Buzzer (`GPIO 32`) for forced-entry & door-ajar alarms | `SecurityAlarmCard.tsx` — `OPEN` / `CLOSED` badge, forced-entry alert banner, Ajar timeout setting & Silence Alarm |
+| **Member 3**<br>*Visitor Doorbell & Smart Door Display* | `feature3_visitor.h` — Doorbell Button (`GPIO 14`) & `0.96"` I2C OLED `SSD1306` (`GPIO 21/22`) | `VisitorAccessCard.tsx` — live Approve / Deny prompt, Guest Mode toggle & OLED preview |
+| **Member 4**<br>*Cloud Telemetry & Audit Log Analytics* | `feature4_telemetry.h` — Wi-Fi / MQTT auto-reconnect, `ArduinoJson` v7 serializer & AWS IoT Rule to Supabase | `AuditLogTable.tsx` & `useAwsIotMqtt.ts` — Cognito WebSocket MQTT, Supabase `door_logs` table, filters & CSV export |

@@ -4,20 +4,22 @@ Backend infrastructure connecting the ESP32 Thing, the React companion app, and 
 
 ---
 
-## Preserved AWS IoT Core Resource Inventory
+## Group AWS IoT Core Setup Checklist
 
-- **AWS Region:** `us-west-2`
-- **IoT Endpoint:** `a1vzvyrus3qan7-ats.iot.us-west-2.amazonaws.com`
-- **IoT Thing Name:** `BEC039-Capstone-Thing-Nave`
-- **Certificate ID:** `cd7bc83b10164422c85625d20dbd880b6f7cc754fe82573db7825aca2b07f911`
-- **IoT Policy Name:** `BEC039-Capstone-Policy-Nave`
-- **IoT Rule Name:** `BEC039_Capstone_Rule01_Nave`
+Create these resources in your **group's** AWS account:
+
+- **AWS Region:** `<YOUR_AWS_REGION>` (e.g. `ap-southeast-1` or `us-west-2`)
+- **IoT Endpoint:** `<YOUR_IOT_ENDPOINT>` (from AWS IoT Core -> Settings -> Device data endpoint)
+- **IoT Thing Name:** `<YOUR_THING_NAME>`
+- **Device Certificate:** Download the Thing's certificate, private key, and Amazon Root CA 1 for `firmware/include/secrets.h`
+- **IoT Policy Name:** `<YOUR_IOT_POLICY_NAME>` (allow `iot:Connect`, `iot:Subscribe`, `iot:Publish`, `iot:Receive` on `devices/<YOUR_THING_NAME>/*`)
+- **IoT Rule Name:** `<YOUR_IOT_RULE_NAME>`
 
 ---
 
 ## Step 1: Supabase Database & AWS IoT Rule Configuration
 
-> **Important:** Disable any legacy SQL rules echoing incoming payload topic structures back to the command topic to prevent command loops.
+> **Important:** Ensure there are no legacy SQL rules echoing incoming telemetry back to the command topic to prevent command loops.
 
 ### 1.1 Create `public.door_logs` Table (Supabase SQL Editor)
 
@@ -32,14 +34,14 @@ CREATE TABLE public.door_logs (
 );
 ```
 
-### 1.2 AWS IoT Rule SQL (`BEC039_Capstone_Rule01_Nave`)
+### 1.2 AWS IoT Rule SQL (`<YOUR_IOT_RULE_NAME>`)
 
 ```sql
 SELECT lockState AS lock_state,
        doorState AS door_state,
        alarmActive AS alarm_active,
        triggerSource AS trigger_source
-FROM 'devices/BEC039-Capstone-Thing-Nave/data'
+FROM 'devices/<YOUR_THING_NAME>/data'
 ```
 
 ### 1.3 HTTPS Rule Action
@@ -69,9 +71,9 @@ Set up an AWS Cognito Identity Pool allowing **Unauthenticated Identities** so t
         "iot:Receive"
       ],
       "Resource": [
-        "arn:aws:iot:us-west-2:*:client/<cognito-id>",
-        "arn:aws:iot:us-west-2:*:topic/devices/BEC039-Capstone-Thing-Nave/*",
-        "arn:aws:iot:us-west-2:*:topicfilter/devices/BEC039-Capstone-Thing-Nave/*"
+        "arn:aws:iot:<YOUR_AWS_REGION>:*:client/<cognito-id>",
+        "arn:aws:iot:<YOUR_AWS_REGION>:*:topic/devices/<YOUR_THING_NAME>/*",
+        "arn:aws:iot:<YOUR_AWS_REGION>:*:topicfilter/devices/<YOUR_THING_NAME>/*"
       ]
     }
   ]
