@@ -51,7 +51,10 @@ export function App() {
               <div className="flex items-center gap-2.5">
                 <AlertTriangle className="h-5 w-5 animate-pulse" />
                 <span className="font-mono-ui text-xs font-bold uppercase tracking-wider">
-                  FORCED ENTRY DETECTED · ALARM ACTIVE
+                  {telemetry.triggerSource === 'DOOR_AJAR'
+                    ? 'DOOR LEFT OPEN'
+                    : 'FORCED ENTRY DETECTED'}{' '}
+                  · ALARM ACTIVE
                 </span>
               </div>
               <button

@@ -1,0 +1,6 @@
+# Wokwi config for the Feature 2 test harness.
+# Build first:  pio run -e feature2-sim   (run inside firmware/)
+[wokwi]
+version = 1
+firmware = '../.pio/build/feature2-sim/firmware.bin'
+elf = '../.pio/build/feature2-sim/firmware.elf'

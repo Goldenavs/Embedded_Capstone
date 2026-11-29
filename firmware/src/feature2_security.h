@@ -4,16 +4,117 @@
 
 // Member 2: Door Ajar & Forced-Entry Security
 // Hardware: MC-38 Magnetic Reed Switch (GPIO 33), Active Piezo Buzzer (GPIO 32)
+//
+// Behaviour:
+//   - Door opens while LOCKED            -> FORCED_ENTRY alarm (stays on until silenced)
+//   - Door stays open > ajarTimeoutSec   -> DOOR_AJAR alarm (clears itself when the door closes)
+//   - At most one alarm per door opening, so silencing one does not re-trigger
+//     the other while the door is still open.
+//   - Everything is non-blocking (no delay()).
+//
+// Hooks for Member 4's messageHandler():
+//   SILENCE_ALARM command  -> silenceAlarm("APP_SILENCE");
+//   "ajarTimeoutSec" field -> setAjarTimeoutSec(doc["ajarTimeoutSec"]);
+// (Setting alarmActive = false directly also works; the buzzer still shuts off.)
+
+constexpr unsigned long REED_DEBOUNCE_MS = 50;   // reed contacts can bounce briefly
+constexpr unsigned long ALARM_PULSE_MS = 250;    // buzzer on/off half-period
+constexpr int AJAR_TIMEOUT_MIN_SEC = 5;
+constexpr int AJAR_TIMEOUT_MAX_SEC = 300;
+
+enum AlarmReason { ALARM_NONE, ALARM_FORCED_ENTRY, ALARM_DOOR_AJAR };
+
+inline AlarmReason alarmReason = ALARM_NONE;
+inline bool alarmFiredThisOpening = false;  // latch: one alarm per door opening
+inline bool buzzerDriven = false;           // true while this module owns the buzzer
+inline int lastReedReading = HIGH;
+inline unsigned long reedChangedAt = 0;
+
+inline DoorState readDoorSensor() {
+  // INPUT_PULLUP: magnet present pulls the pin LOW (closed); no magnet floats HIGH (open).
+  return (digitalRead(PIN_REED) == HIGH) ? OPEN : CLOSED;
+}
+
+inline void setAjarTimeoutSec(int seconds) {
+  ajarTimeoutSec = constrain(seconds, AJAR_TIMEOUT_MIN_SEC, AJAR_TIMEOUT_MAX_SEC);
+}
+
+inline void triggerAlarm(AlarmReason reason, const char* triggerSource, const char* oledLine2) {
+  alarmActive = true;
+  alarmReason = reason;
+  alarmFiredThisOpening = true;
+  updateDisplay("ALARM TRIGGERED!", oledLine2);  // once per trigger, not every loop
+  publishTelemetry(triggerSource);
+}
+
+inline void silenceAlarm(const char* triggerSource) {
+  if (!alarmActive) return;
+  alarmActive = false;  // buzzer is switched off by handleFeature2Security()
+  publishTelemetry(triggerSource);
+}
 
 inline void initFeature2Security() {
   pinMode(PIN_REED, INPUT_PULLUP);
   pinMode(PIN_BUZZER, OUTPUT);
   digitalWrite(PIN_BUZZER, LOW);
+
+  // Start from the real door position so an already-open door at boot
+  // is not mistaken for a forced entry.
+  lastReedReading = digitalRead(PIN_REED);
+  reedChangedAt = millis();
+  currentDoorState = readDoorSensor();
+  doorOpenTimestamp = millis();
 }
 
 inline void handleFeature2Security() {
-  // TODO (Member 2):
-  // 1. Read PIN_REED (HIGH = OPEN, LOW = CLOSED) and detect state transitions.
-  // 2. Trigger alarmActive = true and publishTelemetry("FORCED_ENTRY") if opened while LOCKED.
-  // 3. Generate non-blocking pulsing alarm pattern on PIN_BUZZER while alarmActive.
+  const unsigned long now = millis();
+
+  // 1. Debounced reed switch: accept a new state only after it is stable.
+  const int reading = digitalRead(PIN_REED);
+  if (reading != lastReedReading) {
+    lastReedReading = reading;
+    reedChangedAt = now;
+  }
+
+  const DoorState stableDoor = (reading == HIGH) ? OPEN : CLOSED;
+  if (now - reedChangedAt >= REED_DEBOUNCE_MS && stableDoor != currentDoorState) {
+    currentDoorState = stableDoor;
+
+    if (currentDoorState == OPEN) {
+      doorOpenTimestamp = now;
+      alarmFiredThisOpening = false;
+      if (currentLockState == LOCKED) {
+        triggerAlarm(ALARM_FORCED_ENTRY, "FORCED_ENTRY", "FORCED ENTRY");
+      } else {
+        publishTelemetry("DOOR_OPENED");
+      }
+    } else {
+      // Closing the door resolves a door-ajar alarm; a forced-entry alarm
+      // stays latched until someone silences it.
+      if (alarmActive && alarmReason == ALARM_DOOR_AJAR) {
+        alarmActive = false;
+      }
+      publishTelemetry("DOOR_CLOSED");
+    }
+  }
+
+  // 2. Door-ajar timer.
+  if (currentDoorState == OPEN && !alarmActive && !alarmFiredThisOpening &&
+      now - doorOpenTimestamp >= (unsigned long)ajarTimeoutSec * 1000UL) {
+    triggerAlarm(ALARM_DOOR_AJAR, "DOOR_AJAR", "DOOR LEFT OPEN");
+  }
+
+  // 3. Non-blocking pulsing buzzer. Only touch the pin while an alarm is
+  //    active, so Feature 3's doorbell chime can use it the rest of the time.
+  if (alarmActive) {
+    digitalWrite(PIN_BUZZER, ((now / ALARM_PULSE_MS) % 2 == 0) ? HIGH : LOW);
+    buzzerDriven = true;
+  } else if (buzzerDriven) {
+    // Alarm just ended (silenced from the app, or door closed after ajar).
+    digitalWrite(PIN_BUZZER, LOW);
+    buzzerDriven = false;
+    alarmReason = ALARM_NONE;
+    updateDisplay(currentLockState == LOCKED ? "State: LOCKED" : "State: UNLOCKED",
+                  "Alarm cleared");
+  }
 }

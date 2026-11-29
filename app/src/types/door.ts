@@ -9,6 +9,7 @@ export type TriggerSource =
   | 'APP_REMOTE'
   | 'AUTO_LOCK'
   | 'FORCED_ENTRY'
+  | 'DOOR_AJAR'
   | 'DOOR_OPENED'
   | 'DOOR_CLOSED'
   | 'DOORBELL_PRESS'
@@ -21,12 +22,14 @@ export interface TelemetryPayload {
   triggerSource: TriggerSource | string;
   autoLockDurationSec: number;
   guestModeActive: boolean;
+  ajarTimeoutSec?: number;
 }
 
 export interface CommandPayload {
   command?: 'LOCK' | 'UNLOCK' | 'SILENCE_ALARM';
   autoLockDurationSec?: number;
   guestModeActive?: boolean;
+  ajarTimeoutSec?: number;
 }
 
 export interface DoorLogEntry {

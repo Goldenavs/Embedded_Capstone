@@ -1,10 +1,18 @@
-import { DoorClosed, DoorOpen, ShieldAlert, VolumeX } from 'lucide-react';
+import { DoorClosed, DoorOpen, ShieldAlert, ShieldCheck, Timer, VolumeX } from 'lucide-react';
+import { useState } from 'react';
 import { cn } from '../lib/utils';
 import type { CommandPayload, TelemetryPayload } from '../types/door';
+
+const DEFAULT_AJAR_TIMEOUT_SEC = 30;
 
 interface SecurityAlarmCardProps {
   telemetry: TelemetryPayload;
   onSendCommand: (payload: CommandPayload) => void;
+}
+
+function alarmLabel(telemetry: TelemetryPayload): string {
+  if (!telemetry.alarmActive) return 'PERIMETER SECURE';
+  return telemetry.triggerSource === 'DOOR_AJAR' ? 'DOOR LEFT OPEN' : 'FORCED ENTRY';
 }
 
 export function SecurityAlarmCard({
@@ -12,6 +20,15 @@ export function SecurityAlarmCard({
   onSendCommand,
 }: SecurityAlarmCardProps) {
   const isClosed = telemetry.doorState === 'CLOSED';
+  const deviceAjarTimeout = telemetry.ajarTimeoutSec ?? DEFAULT_AJAR_TIMEOUT_SEC;
+  const [ajarDraft, setAjarDraft] = useState(deviceAjarTimeout);
+  const [syncedAjarTimeout, setSyncedAjarTimeout] = useState(deviceAjarTimeout);
+  if (syncedAjarTimeout !== deviceAjarTimeout) {
+    // Device reported a new value: move the slider to match it.
+    setSyncedAjarTimeout(deviceAjarTimeout);
+    setAjarDraft(deviceAjarTimeout);
+  }
+  const ajarDirty = ajarDraft !== deviceAjarTimeout;
 
   return (
     <section className="rounded-brutal shadow-brutal flex flex-1 flex-col overflow-hidden border-2 border-[var(--ink)] bg-[var(--paper)]">
@@ -58,31 +75,82 @@ export function SecurityAlarmCard({
 
         {/* Status Grid */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-brutal border-2 border-[var(--ink)] bg-[var(--shade)] p-4">
-            <span className="font-mono-ui text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+          <div
+            className={cn(
+              'rounded-brutal border-2 border-[var(--ink)] p-4',
+              telemetry.alarmActive ? 'bg-[var(--danger)] text-[#FAF5E8]' : 'bg-[var(--shade)]',
+            )}
+          >
+            <span
+              className={cn(
+                'font-mono-ui text-[10px] font-bold uppercase tracking-wider',
+                telemetry.alarmActive ? 'text-[#FAF5E8]' : 'text-[var(--muted)]',
+              )}
+            >
               INTRUSION STATUS
             </span>
             <p className="font-display mt-1 flex items-center gap-2 text-lg font-bold">
-              <ShieldAlert className="h-5 w-5 text-[var(--accent)]" />
-              {telemetry.alarmActive ? 'FORCED ENTRY' : 'PERIMETER SECURE'}
+              {telemetry.alarmActive ? (
+                <ShieldAlert className="h-5 w-5 animate-pulse" />
+              ) : (
+                <ShieldCheck className="h-5 w-5 text-[var(--accent)]" />
+              )}
+              {alarmLabel(telemetry)}
             </p>
           </div>
 
           <div className="rounded-brutal border-2 border-[var(--ink)] bg-[var(--shade)] p-4">
             <span className="font-mono-ui text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-              AJAR TIMEOUT
+              AJAR TIMEOUT (ON DEVICE)
             </span>
-            <p className="font-display mt-1 text-lg font-bold">
-              30s <span className="text-xs font-normal text-[var(--ink-soft)]">(placeholder)</span>
-            </p>
+            <p className="font-display mt-1 text-lg font-bold">{deviceAjarTimeout}s</p>
           </div>
+        </div>
+
+        {/* Ajar Timeout Setting */}
+        <div className="rounded-brutal border-2 border-[var(--ink)] bg-[var(--shade)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Timer className="h-4 w-4 text-[var(--accent)]" />
+              <span className="font-mono-ui text-xs font-bold uppercase tracking-wider">
+                DOOR-AJAR ALARM AFTER
+              </span>
+            </div>
+            <span className="font-mono-ui rounded border-2 border-[var(--ink)] bg-[var(--paper)] px-2 py-0.5 text-xs font-bold">
+              {ajarDraft}s
+            </span>
+          </div>
+          <input
+            type="range"
+            min={10}
+            max={120}
+            step={5}
+            value={ajarDraft}
+            onChange={(e) => setAjarDraft(Number(e.target.value))}
+            aria-label="Door-ajar alarm timeout in seconds"
+            className="mt-3 w-full accent-[var(--accent)]"
+          />
+          <div className="font-mono-ui mt-1 flex justify-between text-[10px] font-bold uppercase text-[var(--muted)]">
+            <span>10s</span>
+            <span>60s</span>
+            <span>120s</span>
+          </div>
+          <button
+            type="button"
+            disabled={!ajarDirty}
+            onClick={() => onSendCommand({ ajarTimeoutSec: ajarDraft })}
+            className="btn-brutal-sm font-mono-ui mt-3 bg-[var(--paper)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Apply Timeout
+          </button>
         </div>
 
         {/* 3D Action Button */}
         <button
           type="button"
+          disabled={!telemetry.alarmActive}
           onClick={() => onSendCommand({ command: 'SILENCE_ALARM' })}
-          className="btn-brutal font-display flex h-13 w-full items-center justify-center gap-2 bg-[var(--accent)] px-6 text-base font-bold text-[var(--accent-ink)] hover:bg-[var(--accent-strong)] sm:w-auto"
+          className="btn-brutal font-display flex h-13 w-full items-center justify-center gap-2 bg-[var(--accent)] px-6 text-base font-bold text-[var(--accent-ink)] hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           <VolumeX className="h-5 w-5" />
           Silence Alarm
