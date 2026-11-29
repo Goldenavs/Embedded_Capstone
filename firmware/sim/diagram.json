@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "author": "Feature 2 test bench",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "board-ssd1306",
+      "id": "oled",
+      "top": -118,
+      "left": 140,
+      "attrs": { "i2cAddress": "0x3c" }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "reed",
+      "top": 40,
+      "left": -150,
+      "attrs": { "label": "REED (left=closed)" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 110,
+      "left": -250,
+      "attrs": { "volume": "0.2" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledBuzz",
+      "top": 120,
+      "left": -150,
+      "attrs": { "color": "orange", "label": "BUZZER" }
+    },
+    { "type": "wokwi-resistor", "id": "rBuzz", "top": 200, "left": -120, "rotate": 90, "attrs": { "value": "220" } },
+    {
+      "type": "wokwi-led",
+      "id": "ledRed",
+      "top": 200,
+      "left": 190,
+      "attrs": { "color": "red", "label": "LOCKED" }
+    },
+    { "type": "wokwi-resistor", "id": "rRed", "top": 260, "left": 160, "attrs": { "value": "330" } },
+    {
+      "type": "wokwi-led",
+      "id": "ledGreen",
+      "top": 200,
+      "left": 250,
+      "attrs": { "color": "green", "label": "UNLOCKED" }
+    },
+    { "type": "wokwi-resistor", "id": "rGreen", "top": 300, "left": 160, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "oled:GND", "esp:GND.2", "black", [] ],
+    [ "oled:VCC", "esp:3V3", "red", [] ],
+    [ "oled:SCL", "esp:22", "green", [] ],
+    [ "oled:SDA", "esp:21", "blue", [] ],
+
+    [ "reed:2", "esp:33", "violet", [] ],
+    [ "reed:1", "esp:GND.1", "black", [] ],
+
+    [ "buzzer:2", "esp:32", "orange", [] ],
+    [ "buzzer:1", "esp:GND.1", "black", [] ],
+    [ "esp:32", "rBuzz:1", "orange", [] ],
+    [ "rBuzz:2", "ledBuzz:A", "orange", [] ],
+    [ "ledBuzz:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:2", "rRed:1", "red", [] ],
+    [ "rRed:2", "ledRed:A", "red", [] ],
+    [ "ledRed:C", "esp:GND.3", "black", [] ],
+
+    [ "esp:26", "rGreen:1", "green", [] ],
+    [ "rGreen:2", "ledGreen:A", "green", [] ],
+    [ "ledGreen:C", "esp:GND.3", "black", [] ]
+  ],
+  "dependencies": {}
+}

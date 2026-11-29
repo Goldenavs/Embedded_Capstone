@@ -31,6 +31,9 @@ export function useAwsIotMqtt() {
       ...(payload.guestModeActive !== undefined
         ? { guestModeActive: payload.guestModeActive }
         : {}),
+      ...(payload.ajarTimeoutSec !== undefined
+        ? { ajarTimeoutSec: payload.ajarTimeoutSec }
+        : {}),
     }));
   }, []);
 

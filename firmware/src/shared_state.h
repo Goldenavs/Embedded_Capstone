@@ -44,6 +44,7 @@ inline DoorState currentDoorState = CLOSED;
 inline bool alarmActive = false;
 inline bool guestModeActive = false;
 inline int autoLockDurationSec = 10;
+inline int ajarTimeoutSec = 30;  // Feature 2: seconds the door may stay open before the ajar alarm
 
 // Non-Blocking Timers
 inline unsigned long unlockedTimestamp = 0;
