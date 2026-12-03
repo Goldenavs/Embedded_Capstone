@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
+#include <Preferences.h>
 #include <WiFi.h>
 #include <cstring>
 #include "feature2_security.h"
@@ -36,6 +37,7 @@ struct PendingCommand {
 };
 
 inline WiFiClientSecure supaClient;
+inline Preferences lockPrefs;
 inline unsigned long lastMqttAttempt = 0;
 inline unsigned long lastCmdPoll = 0;
 
@@ -81,11 +83,14 @@ inline void applyCommandPayload(const char* cmd,
   if (hasAutoLock) {
     if (autoLockSec == 0) {
       autoLockEnabled = false;
+      lockPrefs.putBool("enabled", false);
       Serial.println("[Lock] Auto-Lock DISABLED");
     } else if (autoLockSec >= 5 && autoLockSec <= 60) {
       autoLockEnabled = true;
       autoLockDurationSec = autoLockSec;
       unlockedTimestamp = millis();  // Reset countdown from now when enabled/updated
+      lockPrefs.putBool("enabled", true);
+      lockPrefs.putInt("durSec", autoLockDurationSec);
       Serial.printf("[Lock] Auto-Lock ENABLED (%ds)\n", autoLockDurationSec);
     }
   }
@@ -333,6 +338,10 @@ inline void networkTask(void* param) {
 }
 
 inline void initFeature4Telemetry() {
+  lockPrefs.begin("doorlock", false);
+  autoLockEnabled = lockPrefs.getBool("enabled", true);
+  autoLockDurationSec = lockPrefs.getInt("durSec", 10);
+
   Serial.printf("[WiFi] Connecting to %s...\n", WIFI_SSID);
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
