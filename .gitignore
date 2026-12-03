@@ -1,6 +1,7 @@
 # Secrets & Credentials (NEVER COMMIT)
 firmware/include/secrets.h
 firmware/src/secrets.h
+cloud/certificates/
 *.pem
 *.crt
 *.key
