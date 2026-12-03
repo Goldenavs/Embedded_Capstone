@@ -49,6 +49,8 @@ inline void setAjarTimeoutSec(int seconds) {
 }
 
 inline void triggerAlarm(AlarmReason reason, const char* triggerSource, const char* oledLine2) {
+  noTone(PIN_BUZZER);
+  pinMode(PIN_BUZZER, OUTPUT);  // Reclaim GPIO 32 from LEDC if tone() was used
   alarmActive = true;
   alarmReason = reason;
   alarmFiredThisOpening = true;
