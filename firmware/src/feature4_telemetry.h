@@ -85,6 +85,7 @@ inline void applyCommandPayload(const char* cmd,
     } else if (autoLockSec >= 5 && autoLockSec <= 60) {
       autoLockEnabled = true;
       autoLockDurationSec = autoLockSec;
+      unlockedTimestamp = millis();  // Reset countdown from now when enabled/updated
       Serial.printf("[Lock] Auto-Lock ENABLED (%ds)\n", autoLockDurationSec);
     }
   }

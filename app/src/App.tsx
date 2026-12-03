@@ -15,7 +15,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<NavTabId>('deadbolt');
   const [isDark, setIsDark] = useState(false);
 
-  const { connectionStatus, telemetry, sendCommand } = useAwsIotMqtt();
+  const { connectionStatus, telemetry, pendingCommand, sendCommand } = useAwsIotMqtt();
 
   useEffect(() => {
     const timer = window.setTimeout(() => setShowSplash(false), 1200);
@@ -79,7 +79,11 @@ export function App() {
             className="flex flex-1 flex-col"
           >
             {activeTab === 'deadbolt' && (
-              <LockControlCard telemetry={telemetry} onSendCommand={sendCommand} />
+              <LockControlCard
+                telemetry={telemetry}
+                pendingCommand={pendingCommand}
+                onSendCommand={sendCommand}
+              />
             )}
             {activeTab === 'security' && (
               <SecurityAlarmCard telemetry={telemetry} onSendCommand={sendCommand} />

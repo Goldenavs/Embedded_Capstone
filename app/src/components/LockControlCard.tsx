@@ -5,11 +5,13 @@ import type { CommandPayload, TelemetryPayload } from '../types/door';
 
 interface LockControlCardProps {
   telemetry: TelemetryPayload;
+  pendingCommand: 'LOCK' | 'UNLOCK' | null;
   onSendCommand: (payload: CommandPayload) => void;
 }
 
 export function LockControlCard({
   telemetry,
+  pendingCommand,
   onSendCommand,
 }: LockControlCardProps) {
   const isLocked = telemetry.lockState === 'LOCKED';
@@ -99,31 +101,43 @@ export function LockControlCard({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button
             type="button"
-            disabled={isLocked}
+            disabled={isLocked || pendingCommand !== null}
             onClick={() => onSendCommand({ command: 'LOCK' })}
             className={cn(
               'font-display rounded-brutal flex h-16 items-center justify-center gap-2 border-2 border-[var(--ink)] px-6 text-base font-bold transition-all',
               isLocked
                 ? 'cursor-not-allowed bg-[var(--sage)] text-[#241725] opacity-90 shadow-none'
-                : 'btn-brutal bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-strong)]',
+                : pendingCommand !== null
+                  ? 'cursor-wait bg-[var(--shade)] text-[var(--ink-soft)] opacity-75 shadow-none'
+                  : 'btn-brutal bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-strong)]',
             )}
           >
             <Lock className="h-5 w-5" />
-            {isLocked ? 'Locked (Active)' : 'Lock Deadbolt'}
+            {pendingCommand === 'LOCK'
+              ? 'Locking...'
+              : isLocked
+                ? 'Locked (Active)'
+                : 'Lock Deadbolt'}
           </button>
           <button
             type="button"
-            disabled={!isLocked}
+            disabled={!isLocked || pendingCommand !== null}
             onClick={() => onSendCommand({ command: 'UNLOCK' })}
             className={cn(
               'font-display rounded-brutal flex h-16 items-center justify-center gap-2 border-2 border-[var(--ink)] px-6 text-base font-bold text-[#241725] transition-all',
               !isLocked
                 ? 'cursor-not-allowed bg-[var(--warning)] opacity-90 shadow-none'
-                : 'btn-brutal bg-[var(--accent-soft)]',
+                : pendingCommand !== null
+                  ? 'cursor-wait bg-[var(--shade)] text-[var(--ink-soft)] opacity-75 shadow-none'
+                  : 'btn-brutal bg-[var(--accent-soft)]',
             )}
           >
             <Unlock className="h-5 w-5" />
-            {!isLocked ? 'Unlocked (Active)' : 'Unlock Deadbolt'}
+            {pendingCommand === 'UNLOCK'
+              ? 'Unlocking...'
+              : !isLocked
+                ? 'Unlocked (Active)'
+                : 'Unlock Deadbolt'}
           </button>
         </div>
 

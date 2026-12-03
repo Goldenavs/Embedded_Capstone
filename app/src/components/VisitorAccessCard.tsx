@@ -95,7 +95,7 @@ export function VisitorAccessCard({
           </div>
 
           <div className="font-mono-ui my-auto space-y-2 py-4 text-sm sm:text-base">
-            <p className="font-bold tracking-wider">=== SMART DEADBOLT ===</p>
+            <p className="font-bold tracking-wider">== SMART DEADBOLT ==</p>
             <p className="text-lg font-bold text-[#F1E3C4] sm:text-xl">{oledLine1}</p>
             <p className="text-[#AF8EB1]">{oledLine2}</p>
           </div>

@@ -23,6 +23,7 @@ export function useAwsIotMqtt() {
     );
   const [telemetry, setTelemetry] =
     useState<TelemetryPayload>(DEFAULT_TELEMETRY);
+  const [pendingCommand, setPendingCommand] = useState<'LOCK' | 'UNLOCK' | null>(null);
   const telemetryRef = useRef(telemetry);
   useEffect(() => {
     telemetryRef.current = telemetry;
@@ -76,6 +77,9 @@ export function useAwsIotMqtt() {
               : {}),
             ...(row.trigger_source ? { triggerSource: row.trigger_source } : {}),
           }));
+          if (row.lock_state) {
+            setPendingCommand(null);
+          }
         },
       )
       .subscribe((status) => {
@@ -93,14 +97,20 @@ export function useAwsIotMqtt() {
   }, []);
 
   const sendCommand = useCallback((payload: CommandPayload) => {
+    if (payload.command === 'LOCK' || payload.command === 'UNLOCK') {
+      if (supabase) {
+        setPendingCommand(payload.command);
+      } else {
+        setTelemetry((prev) => ({
+          ...prev,
+          lockState: payload.command === 'LOCK' ? 'LOCKED' : 'UNLOCKED',
+          triggerSource: 'APP_REMOTE',
+        }));
+      }
+    }
+
     setTelemetry((prev) => ({
       ...prev,
-      ...(payload.command === 'LOCK'
-        ? { lockState: 'LOCKED', triggerSource: 'APP_REMOTE' }
-        : {}),
-      ...(payload.command === 'UNLOCK'
-        ? { lockState: 'UNLOCKED', triggerSource: 'APP_REMOTE' }
-        : {}),
       ...(payload.command === 'SILENCE_ALARM'
         ? { alarmActive: false, triggerSource: 'APP_SILENCE' }
         : {}),
@@ -149,6 +159,7 @@ export function useAwsIotMqtt() {
   return {
     connectionStatus,
     telemetry,
+    pendingCommand,
     sendCommand,
   };
 }
