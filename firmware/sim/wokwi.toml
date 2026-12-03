@@ -1,6 +1,6 @@
-# Wokwi config for the Feature 2 test harness.
-# Build first:  pio run -e feature2-sim   (run inside firmware/)
+# Wokwi config for the full Smart Access & Door Security System.
+# Build first:  pio run -e esp32dev   (run inside firmware/)
 [wokwi]
 version = 1
-firmware = '../.pio/build/feature2-sim/firmware.bin'
-elf = '../.pio/build/feature2-sim/firmware.elf'
+firmware = '../.pio/build/esp32dev/firmware.bin'
+elf = '../.pio/build/esp32dev/firmware.elf'
