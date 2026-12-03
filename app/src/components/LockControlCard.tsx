@@ -92,7 +92,7 @@ export function LockControlCard({
 
           {countdown !== null && (
             <span className="font-mono-ui rounded-brutal shadow-brutal-sm animate-pulse border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider">
-              AUTO-LOCK IN {countdown}s
+              AUTO-LOCK IN ~{countdown}s
             </span>
           )}
         </div>

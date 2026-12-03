@@ -137,7 +137,7 @@ inline void postDoorLogToSupabase(const TelemetrySnapshot& snap) {
   serializeJson(logDoc, body);
 
   HTTPClient logHttp;
-  logHttp.setReuse(false);
+  logHttp.setReuse(true);
   logHttp.setConnectTimeout(5000);
   logHttp.setTimeout(5000);
   String url = String(SUPABASE_URL) + "/rest/v1/door_logs";
@@ -148,10 +148,10 @@ inline void postDoorLogToSupabase(const TelemetrySnapshot& snap) {
     int code = logHttp.POST(body);
     if (code != 201 && code != 200) {
       Serial.printf("[Supa] Log HTTP %d\n", code);
+      supaClient.stop();
     }
     logHttp.end();
   }
-  supaClient.stop();
 }
 
 inline void flushTelemetryQueue() {
@@ -215,7 +215,7 @@ inline void pollSupabaseCommands() {
   if (WiFi.status() != WL_CONNECTED) return;
 
   HTTPClient http;
-  http.setReuse(false);
+  http.setReuse(true);
   http.setConnectTimeout(5000);
   http.setTimeout(5000);
   String url = String(SUPABASE_URL) +
@@ -231,9 +231,9 @@ inline void pollSupabaseCommands() {
     body = http.getString();
   } else {
     Serial.printf("[Supa] Poll HTTP %d (%s)\n", httpCode, http.errorToString(httpCode).c_str());
+    supaClient.stop();
   }
   http.end();
-  supaClient.stop();
 
   if (httpCode != 200 || body.length() == 0) return;
 
@@ -256,7 +256,7 @@ inline void pollSupabaseCommands() {
 
     if (!firstId) {
       HTTPClient patchHttp;
-      patchHttp.setReuse(false);
+      patchHttp.setReuse(true);
       patchHttp.setConnectTimeout(5000);
       patchHttp.setTimeout(5000);
       String patchUrl = String(SUPABASE_URL) + "/rest/v1/door_commands?id=in." + idList;
@@ -267,10 +267,10 @@ inline void pollSupabaseCommands() {
         int patchCode = patchHttp.PATCH("{\"processed\":true}");
         if (patchCode != 200 && patchCode != 204) {
           Serial.printf("[Supa] Batch PATCH HTTP %d\n", patchCode);
+          supaClient.stop();
         }
         patchHttp.end();
       }
-      supaClient.stop();
     }
 
     for (JsonObject row : arr) {
