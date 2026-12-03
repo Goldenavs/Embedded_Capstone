@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import type {
   CommandPayload,
   MqttConnectionStatus,
@@ -10,31 +11,120 @@ const DEFAULT_TELEMETRY: TelemetryPayload = {
   doorState: 'CLOSED',
   alarmActive: false,
   triggerSource: 'BOOT',
+  autoLockEnabled: true,
   autoLockDurationSec: 10,
   guestModeActive: false,
 };
 
 export function useAwsIotMqtt() {
-  const [connectionStatus] = useState<MqttConnectionStatus>('disconnected');
-  const [telemetry, setTelemetry] = useState<TelemetryPayload>(DEFAULT_TELEMETRY);
+  const [connectionStatus, setConnectionStatus] =
+    useState<MqttConnectionStatus>(
+      isSupabaseConfigured ? 'connecting' : 'disconnected',
+    );
+  const [telemetry, setTelemetry] =
+    useState<TelemetryPayload>(DEFAULT_TELEMETRY);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+
+    let active = true;
+
+    // Fetch latest door_logs row on mount
+    client
+      .from('door_logs')
+      .select('lock_state, door_state, alarm_active, trigger_source')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (!error && data && data.length > 0) {
+          const latest = data[0];
+          setTelemetry((prev) => ({
+            ...prev,
+            lockState: latest.lock_state,
+            doorState: latest.door_state,
+            alarmActive: latest.alarm_active,
+            triggerSource: latest.trigger_source,
+          }));
+        }
+      });
+
+    // Subscribe to live INSERTs on door_logs via Supabase Realtime
+    const channel = client
+      .channel('door_logs_live')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'door_logs' },
+        (payload) => {
+          const row = payload.new as {
+            lock_state?: TelemetryPayload['lockState'];
+            door_state?: TelemetryPayload['doorState'];
+            alarm_active?: boolean;
+            trigger_source?: string;
+          };
+          setTelemetry((prev) => ({
+            ...prev,
+            ...(row.lock_state ? { lockState: row.lock_state } : {}),
+            ...(row.door_state ? { doorState: row.door_state } : {}),
+            ...(row.alarm_active !== undefined
+              ? { alarmActive: row.alarm_active }
+              : {}),
+            ...(row.trigger_source ? { triggerSource: row.trigger_source } : {}),
+          }));
+        },
+      )
+      .subscribe((status) => {
+        if (!active) return;
+        if (status === 'SUBSCRIBED') setConnectionStatus('connected');
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          setConnectionStatus('disconnected');
+        }
+      });
+
+    return () => {
+      active = false;
+      client.removeChannel(channel);
+    };
+  }, []);
 
   const sendCommand = useCallback((payload: CommandPayload) => {
-    // Skeleton stub: will publish JSON payload to devices/<YOUR_THING_NAME>/commands
     setTelemetry((prev) => ({
       ...prev,
-      ...(payload.command === 'LOCK' ? { lockState: 'LOCKED', triggerSource: 'APP_REMOTE' } : {}),
-      ...(payload.command === 'UNLOCK' ? { lockState: 'UNLOCKED', triggerSource: 'APP_REMOTE' } : {}),
-      ...(payload.command === 'SILENCE_ALARM' ? { alarmActive: false, triggerSource: 'APP_SILENCE' } : {}),
+      ...(payload.command === 'LOCK'
+        ? { lockState: 'LOCKED', triggerSource: 'APP_REMOTE' }
+        : {}),
+      ...(payload.command === 'UNLOCK'
+        ? { lockState: 'UNLOCKED', triggerSource: 'APP_REMOTE' }
+        : {}),
+      ...(payload.command === 'SILENCE_ALARM'
+        ? { alarmActive: false, triggerSource: 'APP_SILENCE' }
+        : {}),
+      ...(payload.autoLockEnabled !== undefined
+        ? { autoLockEnabled: payload.autoLockEnabled }
+        : {}),
       ...(payload.autoLockDurationSec !== undefined
         ? { autoLockDurationSec: payload.autoLockDurationSec }
         : {}),
       ...(payload.guestModeActive !== undefined
         ? { guestModeActive: payload.guestModeActive }
         : {}),
-      ...(payload.ajarTimeoutSec !== undefined
-        ? { ajarTimeoutSec: payload.ajarTimeoutSec }
-        : {}),
     }));
+
+    if (supabase) {
+      supabase
+        .from('door_commands')
+        .insert({
+          command: payload.command ?? null,
+          auto_lock_duration_sec: payload.autoLockDurationSec ?? null,
+          guest_mode_active: payload.guestModeActive ?? null,
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.warn('door_commands insert failed:', error.message);
+          }
+        });
+    }
   }, []);
 
   return {

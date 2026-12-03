@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstring>
 #include "shared_state.h"
 
 // Member 1: Smart Deadbolt & Auto-Lock Engine
@@ -14,14 +15,48 @@ inline void initFeature1Lock() {
 }
 
 inline void applyLockState(LockState newState, const char* source) {
-  // TODO (Member 1): Actuate SG90 servo (0 deg LOCKED / 90 deg UNLOCKED),
-  // update Red/Green LEDs, update OLED, and call publishTelemetry(source).
-  (void)newState;
-  (void)source;
+  if (newState == currentLockState && strcmp(source, "BOOT") != 0) {
+    return;
+  }
+
+  currentLockState = newState;
+
+  if (currentLockState == LOCKED) {
+    deadboltServo.write(0);
+    digitalWrite(PIN_LED_RED, HIGH);
+    digitalWrite(PIN_LED_GREEN, LOW);
+    updateDisplay("State: LOCKED", "System Guarded");
+  } else {
+    deadboltServo.write(90);
+    digitalWrite(PIN_LED_RED, LOW);
+    digitalWrite(PIN_LED_GREEN, HIGH);
+    unlockedTimestamp = millis();
+    updateDisplay("State: UNLOCKED", "Welcome Home");
+  }
+
+  Serial.printf("[Lock] State -> %s (source: %s)\n",
+                currentLockState == LOCKED ? "LOCKED" : "UNLOCKED",
+                source);
+  publishTelemetry(source);
 }
 
 inline void handleFeature1Lock() {
-  // TODO (Member 1):
-  // 1. Poll PIN_BTN_MANUAL with non-blocking debounce (300ms).
-  // 2. Check auto-lock timer when UNLOCKED & CLOSED.
+  unsigned long now = millis();
+
+  // 1. Manual Override Button (Active LOW with 300ms debounce)
+  if (digitalRead(PIN_BTN_MANUAL) == LOW && (now - lastDebounceManual > 300)) {
+    lastDebounceManual = now;
+    LockState nextState = (currentLockState == LOCKED) ? UNLOCKED : LOCKED;
+    applyLockState(nextState, "MANUAL_OVERRIDE");
+  }
+
+  // 2. Non-blocking Auto-Lock Timer (only when UNLOCKED & door CLOSED)
+  if (autoLockEnabled &&
+      currentLockState == UNLOCKED &&
+      currentDoorState == CLOSED &&
+      autoLockDurationSec > 0) {
+    if (now - unlockedTimestamp >= (unsigned long)autoLockDurationSec * 1000UL) {
+      applyLockState(LOCKED, "AUTO_LOCK");
+    }
+  }
 }
