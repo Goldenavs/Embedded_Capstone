@@ -11,7 +11,7 @@
 // Connectivity: Wi-Fi + AWS IoT Core TLS MQTT + Supabase door_commands polling
 
 constexpr unsigned long MQTT_RETRY_INTERVAL_MS = 5000;
-constexpr unsigned long CMD_POLL_INTERVAL_MS = 5000;
+constexpr unsigned long CMD_POLL_INTERVAL_MS = 2500;
 
 inline WiFiClientSecure supaClient;
 inline unsigned long lastMqttAttempt = 0;
@@ -44,6 +44,36 @@ inline void applyCommandPayload(const char* cmd,
   }
 }
 
+inline void postDoorLogToSupabase(const char* triggerSource) {
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  JsonDocument logDoc;
+  logDoc["lock_state"] = (currentLockState == LOCKED) ? "LOCKED" : "UNLOCKED";
+  logDoc["door_state"] = (currentDoorState == CLOSED) ? "CLOSED" : "OPEN";
+  logDoc["alarm_active"] = alarmActive;
+  logDoc["trigger_source"] = triggerSource;
+
+  String body;
+  serializeJson(logDoc, body);
+
+  HTTPClient logHttp;
+  logHttp.setReuse(false);
+  logHttp.setConnectTimeout(2000);
+  logHttp.setTimeout(2000);
+  String url = String(SUPABASE_URL) + "/rest/v1/door_logs";
+  if (logHttp.begin(supaClient, url)) {
+    logHttp.addHeader("apikey", SUPABASE_ANON_KEY);
+    logHttp.addHeader("Authorization", String("Bearer ") + SUPABASE_ANON_KEY);
+    logHttp.addHeader("Content-Type", "application/json");
+    int code = logHttp.POST(body);
+    if (code != 201 && code != 200) {
+      Serial.printf("[Supa] Log HTTP %d\n", code);
+    }
+    logHttp.end();
+  }
+  supaClient.stop();
+}
+
 inline void publishTelemetry(const char* triggerSource) {
   JsonDocument doc;
   doc["lockState"] = (currentLockState == LOCKED) ? "LOCKED" : "UNLOCKED";
@@ -62,6 +92,8 @@ inline void publishTelemetry(const char* triggerSource) {
   } else {
     Serial.printf("[MQTT] Offline — skipped publish (%s)\n", triggerSource);
   }
+
+  postDoorLogToSupabase(triggerSource);
 }
 
 inline void messageHandler(char* topic, byte* payload, unsigned int length) {

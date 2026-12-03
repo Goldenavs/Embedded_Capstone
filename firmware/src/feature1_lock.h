@@ -7,8 +7,15 @@
 // Hardware: SG90 Servo (GPIO 13), Manual Override Button (GPIO 16),
 //           Red LED (GPIO 2), Green LED (GPIO 26)
 
+inline volatile bool manualBtnFlag = false;
+
+inline void onManualButtonISR() {
+  manualBtnFlag = true;
+}
+
 inline void initFeature1Lock() {
   pinMode(PIN_BTN_MANUAL, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PIN_BTN_MANUAL), onManualButtonISR, FALLING);
   pinMode(PIN_LED_RED, OUTPUT);
   pinMode(PIN_LED_GREEN, OUTPUT);
   deadboltServo.attach(PIN_SERVO);
@@ -43,11 +50,15 @@ inline void applyLockState(LockState newState, const char* source) {
 inline void handleFeature1Lock() {
   unsigned long now = millis();
 
-  // 1. Manual Override Button (Active LOW with 300ms debounce)
-  if (digitalRead(PIN_BTN_MANUAL) == LOW && (now - lastDebounceManual > 300)) {
+  // 1. Manual Override Button (interrupt-latched + 300ms debounce)
+  if ((manualBtnFlag || digitalRead(PIN_BTN_MANUAL) == LOW) &&
+      (now - lastDebounceManual > 300)) {
+    manualBtnFlag = false;
     lastDebounceManual = now;
     LockState nextState = (currentLockState == LOCKED) ? UNLOCKED : LOCKED;
     applyLockState(nextState, "MANUAL_OVERRIDE");
+  } else {
+    manualBtnFlag = false;
   }
 
   // 2. Non-blocking Auto-Lock Timer (only when UNLOCKED & door CLOSED)

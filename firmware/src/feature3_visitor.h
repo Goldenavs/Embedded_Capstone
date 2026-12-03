@@ -19,8 +19,15 @@ inline void updateDisplay(const char* line1, const char* line2) {
   display.display();
 }
 
+inline volatile bool bellBtnFlag = false;
+
+inline void onBellButtonISR() {
+  bellBtnFlag = true;
+}
+
 inline void initFeature3Visitor() {
   pinMode(PIN_BTN_BELL, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PIN_BTN_BELL), onBellButtonISR, FALLING);
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
     Serial.println("[OLED] SSD1306 allocation failed");
@@ -32,7 +39,9 @@ inline void initFeature3Visitor() {
 inline void handleFeature3Visitor() {
   unsigned long now = millis();
 
-  if (digitalRead(PIN_BTN_BELL) == LOW && (now - lastDebounceBell > 500)) {
+  if ((bellBtnFlag || digitalRead(PIN_BTN_BELL) == LOW) &&
+      (now - lastDebounceBell > 500)) {
+    bellBtnFlag = false;
     lastDebounceBell = now;
 
     if (!guestModeActive && !alarmActive) {
@@ -44,5 +53,7 @@ inline void handleFeature3Visitor() {
     Serial.printf("[Visitor] Doorbell pressed (guestMode=%s)\n",
                   guestModeActive ? "ON" : "OFF");
     publishTelemetry("DOORBELL_PRESS");
+  } else {
+    bellBtnFlag = false;
   }
 }
