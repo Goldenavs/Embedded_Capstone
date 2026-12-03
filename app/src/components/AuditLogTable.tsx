@@ -114,7 +114,7 @@ export function AuditLogTable() {
         </div>
       </div>
 
-      <div className="space-y-5 p-6">
+      <div className="flex flex-1 flex-col gap-5 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <span className="font-mono-ui rounded-brutal inline-block border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink)]">
@@ -171,11 +171,11 @@ export function AuditLogTable() {
           })}
         </div>
 
-        {/* Audit Log Table */}
-        <div className="rounded-brutal overflow-x-auto border-2 border-[var(--ink)]">
+        {/* Scrollable Audit Log Table Container */}
+        <div className="rounded-brutal min-h-0 max-h-[52vh] flex-1 overflow-y-auto overflow-x-auto border-2 border-[var(--ink)] bg-[var(--paper)]">
           <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="font-mono-ui border-b-2 border-[var(--ink)] bg-[var(--shade)] text-[11px] font-bold uppercase tracking-wider">
+            <thead className="sticky top-0 z-10 bg-[var(--shade)]">
+              <tr className="font-mono-ui border-b-2 border-[var(--ink)] text-[11px] font-bold uppercase tracking-wider">
                 <th className="px-4 py-2.5">Timestamp</th>
                 <th className="px-4 py-2.5">Lock</th>
                 <th className="px-4 py-2.5">Door</th>
