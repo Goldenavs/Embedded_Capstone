@@ -20,9 +20,14 @@ inline void updateDisplay(const char* line1, const char* line2) {
 }
 
 inline volatile bool bellBtnFlag = false;
+inline volatile unsigned long lastIsrBellMs = 0;
 
 inline void onBellButtonISR() {
-  bellBtnFlag = true;
+  unsigned long now = millis();
+  if (now - lastIsrBellMs > 500) {
+    lastIsrBellMs = now;
+    bellBtnFlag = true;
+  }
 }
 
 inline void initFeature3Visitor() {
@@ -37,12 +42,9 @@ inline void initFeature3Visitor() {
 }
 
 inline void handleFeature3Visitor() {
-  unsigned long now = millis();
-
-  if ((bellBtnFlag || digitalRead(PIN_BTN_BELL) == LOW) &&
-      (now - lastDebounceBell > 500)) {
+  if (bellBtnFlag) {
     bellBtnFlag = false;
-    lastDebounceBell = now;
+    lastDebounceBell = millis();
 
     if (!guestModeActive && !alarmActive) {
       tone(PIN_BUZZER, 1000, 200);
@@ -53,7 +55,5 @@ inline void handleFeature3Visitor() {
     Serial.printf("[Visitor] Doorbell pressed (guestMode=%s)\n",
                   guestModeActive ? "ON" : "OFF");
     publishTelemetry("DOORBELL_PRESS");
-  } else {
-    bellBtnFlag = false;
   }
 }

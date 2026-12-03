@@ -8,9 +8,14 @@
 //           Red LED (GPIO 2), Green LED (GPIO 26)
 
 inline volatile bool manualBtnFlag = false;
+inline volatile unsigned long lastIsrManualMs = 0;
 
 inline void onManualButtonISR() {
-  manualBtnFlag = true;
+  unsigned long now = millis();
+  if (now - lastIsrManualMs > 300) {
+    lastIsrManualMs = now;
+    manualBtnFlag = true;
+  }
 }
 
 inline void initFeature1Lock() {
@@ -50,22 +55,21 @@ inline void applyLockState(LockState newState, const char* source) {
 inline void handleFeature1Lock() {
   unsigned long now = millis();
 
-  // 1. Manual Override Button (interrupt-latched + 300ms debounce)
-  if ((manualBtnFlag || digitalRead(PIN_BTN_MANUAL) == LOW) &&
-      (now - lastDebounceManual > 300)) {
+  // 1. Manual Override Button (debounced in ISR)
+  if (manualBtnFlag) {
     manualBtnFlag = false;
     lastDebounceManual = now;
     LockState nextState = (currentLockState == LOCKED) ? UNLOCKED : LOCKED;
     applyLockState(nextState, "MANUAL_OVERRIDE");
-  } else {
-    manualBtnFlag = false;
   }
 
   // 2. Non-blocking Auto-Lock Timer (only when UNLOCKED & door CLOSED)
+  now = millis();
   if (autoLockEnabled &&
       currentLockState == UNLOCKED &&
       currentDoorState == CLOSED &&
-      autoLockDurationSec > 0) {
+      autoLockDurationSec > 0 &&
+      now >= unlockedTimestamp) {
     if (now - unlockedTimestamp >= (unsigned long)autoLockDurationSec * 1000UL) {
       applyLockState(LOCKED, "AUTO_LOCK");
     }

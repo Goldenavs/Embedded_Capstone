@@ -32,7 +32,6 @@ export function LockControlCard({
       setElapsedSec(nextElapsed);
       if (nextElapsed >= telemetry.autoLockDurationSec) {
         window.clearInterval(interval);
-        onSendCommand({ command: 'LOCK' });
       }
     }, 500);
 
@@ -40,7 +39,7 @@ export function LockControlCard({
       window.clearInterval(interval);
       setElapsedSec(0);
     };
-  }, [isCountdownActive, telemetry.autoLockDurationSec, onSendCommand]);
+  }, [isCountdownActive, telemetry.autoLockDurationSec]);
 
   const countdown = isCountdownActive
     ? Math.max(0, telemetry.autoLockDurationSec - elapsedSec)
