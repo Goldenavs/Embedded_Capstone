@@ -22,13 +22,27 @@ inline void updateDisplay(const char* line1, const char* line2) {
 inline void initFeature3Visitor() {
   pinMode(PIN_BTN_BELL, INPUT_PULLUP);
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
-  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("[OLED] SSD1306 allocation failed");
+    return;
+  }
   updateDisplay("Booting...", "Initializing...");
 }
 
 inline void handleFeature3Visitor() {
-  // TODO (Member 3):
-  // 1. Poll PIN_BTN_BELL with non-blocking debounce (500ms).
-  // 2. If !guestModeActive, play chime on PIN_BUZZER, update OLED,
-  //    and call publishTelemetry("DOORBELL_PRESS").
+  unsigned long now = millis();
+
+  if (digitalRead(PIN_BTN_BELL) == LOW && (now - lastDebounceBell > 500)) {
+    lastDebounceBell = now;
+
+    if (!guestModeActive && !alarmActive) {
+      tone(PIN_BUZZER, 1000, 200);
+    }
+
+    updateDisplay("VISITOR AT DOOR",
+                  guestModeActive ? "Guest Mode: Silent" : "Ringing App...");
+    Serial.printf("[Visitor] Doorbell pressed (guestMode=%s)\n",
+                  guestModeActive ? "ON" : "OFF");
+    publishTelemetry("DOORBELL_PRESS");
+  }
 }
