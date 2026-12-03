@@ -137,8 +137,8 @@ inline void postDoorLogToSupabase(const TelemetrySnapshot& snap) {
 
   HTTPClient logHttp;
   logHttp.setReuse(false);
-  logHttp.setConnectTimeout(2000);
-  logHttp.setTimeout(2000);
+  logHttp.setConnectTimeout(5000);
+  logHttp.setTimeout(5000);
   String url = String(SUPABASE_URL) + "/rest/v1/door_logs";
   if (logHttp.begin(supaClient, url)) {
     logHttp.addHeader("apikey", SUPABASE_ANON_KEY);
@@ -215,8 +215,8 @@ inline void pollSupabaseCommands() {
 
   HTTPClient http;
   http.setReuse(false);
-  http.setConnectTimeout(2000);
-  http.setTimeout(2000);
+  http.setConnectTimeout(5000);
+  http.setTimeout(5000);
   String url = String(SUPABASE_URL) +
                "/rest/v1/door_commands?processed=eq.false&order=created_at.asc&limit=5";
 
@@ -256,8 +256,8 @@ inline void pollSupabaseCommands() {
     if (!firstId) {
       HTTPClient patchHttp;
       patchHttp.setReuse(false);
-      patchHttp.setConnectTimeout(2000);
-      patchHttp.setTimeout(2000);
+      patchHttp.setConnectTimeout(5000);
+      patchHttp.setTimeout(5000);
       String patchUrl = String(SUPABASE_URL) + "/rest/v1/door_commands?id=in." + idList;
       if (patchHttp.begin(supaClient, patchUrl)) {
         patchHttp.addHeader("apikey", SUPABASE_ANON_KEY);
@@ -292,10 +292,16 @@ inline void pollSupabaseCommands() {
 
 inline void networkTask(void* param) {
   (void)param;
+  bool wifiWasConnected = false;
+
   for (;;) {
     unsigned long now = millis();
 
     if (WiFi.status() == WL_CONNECTED) {
+      if (!wifiWasConnected) {
+        wifiWasConnected = true;
+        Serial.printf("[WiFi] Connected! IP=%s\n", WiFi.localIP().toString().c_str());
+      }
       if (!client.connected()) {
         if (now - lastMqttAttempt >= MQTT_RETRY_INTERVAL_MS) {
           lastMqttAttempt = now;
@@ -316,6 +322,9 @@ inline void networkTask(void* param) {
         lastCmdPoll = now;
         pollSupabaseCommands();
       }
+    } else if (wifiWasConnected) {
+      wifiWasConnected = false;
+      Serial.println("[WiFi] Disconnected — retrying...");
     }
 
     vTaskDelay(pdMS_TO_TICKS(20));
@@ -323,11 +332,12 @@ inline void networkTask(void* param) {
 }
 
 inline void initFeature4Telemetry() {
+  Serial.printf("[WiFi] Connecting to %s...\n", WIFI_SSID);
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   supaClient.setInsecure();
-  supaClient.setTimeout(2);
+  supaClient.setTimeout(5);
   net.setCACert(AWS_CERT_CA);
   net.setCertificate(AWS_CERT_CRT);
   net.setPrivateKey(AWS_CERT_PRIVATE);
