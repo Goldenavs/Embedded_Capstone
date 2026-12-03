@@ -115,14 +115,21 @@ export function useAwsIotMqtt() {
     }));
 
     if (supabase) {
+      const row: Record<string, unknown> = {};
+      if (payload.command !== undefined) row.command = payload.command;
+      if (payload.autoLockDurationSec !== undefined) {
+        row.auto_lock_duration_sec = payload.autoLockDurationSec;
+      }
+      if (payload.guestModeActive !== undefined) {
+        row.guest_mode_active = payload.guestModeActive;
+      }
+      if (payload.ajarTimeoutSec !== undefined) {
+        row.ajar_timeout_sec = payload.ajarTimeoutSec;
+      }
+
       supabase
         .from('door_commands')
-        .insert({
-          command: payload.command ?? null,
-          auto_lock_duration_sec: payload.autoLockDurationSec ?? null,
-          guest_mode_active: payload.guestModeActive ?? null,
-          ajar_timeout_sec: payload.ajarTimeoutSec ?? null,
-        })
+        .insert(row)
         .then(({ error }) => {
           if (error) {
             console.warn('door_commands insert failed:', error.message);

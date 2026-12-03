@@ -11,7 +11,7 @@
 // Connectivity: Wi-Fi + AWS IoT Core TLS MQTT + Supabase door_commands polling
 
 constexpr unsigned long MQTT_RETRY_INTERVAL_MS = 5000;
-constexpr unsigned long CMD_POLL_INTERVAL_MS = 3000;
+constexpr unsigned long CMD_POLL_INTERVAL_MS = 5000;
 
 inline WiFiClientSecure supaClient;
 inline unsigned long lastMqttAttempt = 0;
@@ -88,7 +88,9 @@ inline void pollSupabaseCommands() {
   if (WiFi.status() != WL_CONNECTED) return;
 
   HTTPClient http;
-  http.setTimeout(1500);
+  http.setReuse(false);
+  http.setConnectTimeout(2000);
+  http.setTimeout(2000);
   String url = String(SUPABASE_URL) +
                "/rest/v1/door_commands?processed=eq.false&order=created_at.asc&limit=5";
 
@@ -101,9 +103,10 @@ inline void pollSupabaseCommands() {
   if (httpCode == 200) {
     body = http.getString();
   } else {
-    Serial.printf("[Supa] Poll HTTP %d (check door_commands table / RLS)\n", httpCode);
+    Serial.printf("[Supa] Poll HTTP %d (%s)\n", httpCode, http.errorToString(httpCode).c_str());
   }
   http.end();
+  supaClient.stop();
 
   if (httpCode != 200 || body.length() == 0) return;
 
@@ -134,6 +137,7 @@ inline void pollSupabaseCommands() {
           patchHttp.addHeader("Content-Type", "application/json");
           patchHttp.PATCH("{\"processed\":true}");
           patchHttp.end();
+          supaClient.stop();
         }
       }
     }
@@ -145,6 +149,7 @@ inline void initFeature4Telemetry() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   supaClient.setInsecure();
+  supaClient.setTimeout(2);
   net.setCACert(AWS_CERT_CA);
   net.setCertificate(AWS_CERT_CRT);
   net.setPrivateKey(AWS_CERT_PRIVATE);
