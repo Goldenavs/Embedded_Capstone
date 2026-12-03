@@ -108,22 +108,24 @@ export function VisitorAccessCard({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <button
             type="button"
+            disabled={!visitorPromptActive}
             onClick={() => {
               onDismissVisitor();
               onSendCommand({ command: 'UNLOCK' });
             }}
-            className="btn-brutal font-display flex h-14 items-center justify-center gap-2 bg-[var(--accent)] px-6 text-base font-bold text-[var(--accent-ink)] hover:bg-[var(--accent-strong)]"
+            className="btn-brutal font-display flex h-14 items-center justify-center gap-2 bg-[var(--accent)] px-6 text-base font-bold text-[var(--accent-ink)] hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
           >
             <Check className="h-5 w-5" />
             Approve (Unlock)
           </button>
           <button
             type="button"
+            disabled={!visitorPromptActive}
             onClick={() => {
               onDismissVisitor();
               onSendCommand({ command: 'LOCK' });
             }}
-            className="btn-brutal font-display flex h-14 items-center justify-center gap-2 bg-[var(--paper)] px-6 text-base font-bold text-[var(--ink)] hover:bg-[var(--shade)]"
+            className="btn-brutal font-display flex h-14 items-center justify-center gap-2 bg-[var(--paper)] px-6 text-base font-bold text-[var(--ink)] hover:bg-[var(--shade)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
           >
             <X className="h-5 w-5" />
             Deny

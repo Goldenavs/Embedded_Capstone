@@ -43,7 +43,7 @@ export function LockControlCard({
       ? Math.max(
           0,
           telemetry.autoLockDurationSec -
-            Math.floor((nowMs - unlockedAt) / 1000),
+            Math.max(0, Math.floor((nowMs - unlockedAt) / 1000)),
         )
       : null;
 

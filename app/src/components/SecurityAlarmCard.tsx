@@ -77,7 +77,8 @@ export function SecurityAlarmCard({
     isCountdownActive && doorOpenedAt !== null
       ? Math.max(
           0,
-          deviceAjarTimeout - Math.floor((nowMs - doorOpenedAt) / 1000),
+          deviceAjarTimeout -
+            Math.max(0, Math.floor((nowMs - doorOpenedAt) / 1000)),
         )
       : null;
 

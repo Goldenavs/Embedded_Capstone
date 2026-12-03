@@ -43,13 +43,19 @@ export function useAwsIotMqtt() {
     // Fetch latest door_logs row on mount
     client
       .from('door_logs')
-      .select('lock_state, door_state, alarm_active, trigger_source')
+      .select('created_at, lock_state, door_state, alarm_active, trigger_source')
       .order('created_at', { ascending: false })
       .limit(1)
       .then(({ data, error }) => {
         if (!active) return;
         if (!error && data && data.length > 0) {
           const latest = data[0];
+          const ts = new Date(latest.created_at).getTime();
+          if (latest.lock_state === 'UNLOCKED') setUnlockedAt(ts);
+          if (latest.door_state === 'OPEN') setDoorOpenedAt(ts);
+          if (latest.alarm_active) setAjarDismissedForOpen(true);
+          if (latest.trigger_source === 'DOORBELL_PRESS') setVisitorPromptActive(true);
+
           setTelemetry((prev) => ({
             ...prev,
             lockState: latest.lock_state,
@@ -58,6 +64,47 @@ export function useAwsIotMqtt() {
             triggerSource: latest.trigger_source,
           }));
         }
+      });
+
+    // Restore persisted settings (auto-lock, guest mode, alarm system / ajar timeout)
+    client
+      .from('door_commands')
+      .select('auto_lock_duration_sec, guest_mode_active, ajar_timeout_sec')
+      .order('created_at', { ascending: false })
+      .limit(25)
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+
+        let autoLockSec: number | undefined;
+        let guestMode: boolean | undefined;
+        let ajarSec: number | undefined;
+
+        for (const row of data) {
+          if (autoLockSec === undefined && row.auto_lock_duration_sec !== null) {
+            autoLockSec = row.auto_lock_duration_sec;
+          }
+          if (guestMode === undefined && row.guest_mode_active !== null) {
+            guestMode = row.guest_mode_active;
+          }
+          if (ajarSec === undefined && row.ajar_timeout_sec !== null) {
+            ajarSec = row.ajar_timeout_sec;
+          }
+        }
+
+        setTelemetry((prev) => ({
+          ...prev,
+          ...(autoLockSec !== undefined
+            ? autoLockSec === 0
+              ? { autoLockEnabled: false }
+              : { autoLockEnabled: true, autoLockDurationSec: autoLockSec }
+            : {}),
+          ...(guestMode !== undefined ? { guestModeActive: guestMode } : {}),
+          ...(ajarSec !== undefined
+            ? ajarSec === 0
+              ? { alarmSystemEnabled: false }
+              : { alarmSystemEnabled: true, ajarTimeoutSec: ajarSec }
+            : {}),
+        }));
       });
 
     // Subscribe to live INSERTs on door_logs via Supabase Realtime
