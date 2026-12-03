@@ -20,4 +20,5 @@ void loop() {
   handleFeature1Lock();
   handleFeature2Security();
   handleFeature3Visitor();
+  delay(5);
 }

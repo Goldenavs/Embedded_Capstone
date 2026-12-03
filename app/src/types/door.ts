@@ -20,6 +20,7 @@ export interface TelemetryPayload {
   doorState: DoorState;
   alarmActive: boolean;
   triggerSource: TriggerSource | string;
+  autoLockEnabled: boolean;
   autoLockDurationSec: number;
   guestModeActive: boolean;
   ajarTimeoutSec?: number;
@@ -27,6 +28,7 @@ export interface TelemetryPayload {
 
 export interface CommandPayload {
   command?: 'LOCK' | 'UNLOCK' | 'SILENCE_ALARM';
+  autoLockEnabled?: boolean;
   autoLockDurationSec?: number;
   guestModeActive?: boolean;
   ajarTimeoutSec?: number;
