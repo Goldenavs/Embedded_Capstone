@@ -4,19 +4,21 @@ import type { CommandPayload, TelemetryPayload } from '../types/door';
 
 interface VisitorAccessCardProps {
   telemetry: TelemetryPayload;
+  visitorPromptActive: boolean;
+  onDismissVisitor: () => void;
   onSendCommand: (payload: CommandPayload) => void;
 }
 
 export function VisitorAccessCard({
   telemetry,
+  visitorPromptActive,
+  onDismissVisitor,
   onSendCommand,
 }: VisitorAccessCardProps) {
-  const hasVisitorPrompt = telemetry.triggerSource === 'DOORBELL_PRESS';
-
-  const oledLine1 = hasVisitorPrompt
+  const oledLine1 = visitorPromptActive
     ? 'VISITOR AT DOOR'
     : `State: ${telemetry.lockState}`;
-  const oledLine2 = hasVisitorPrompt
+  const oledLine2 = visitorPromptActive
     ? telemetry.guestModeActive
       ? 'Guest Mode: Silent'
       : 'Ringing App...'
@@ -46,32 +48,28 @@ export function VisitorAccessCard({
               MEMBER 3 · DOORBELL & SSD1306 OLED
             </span>
             <h1 className="font-display mt-2 text-3xl font-black tracking-[-0.03em] sm:text-4xl">
-              {hasVisitorPrompt ? 'VISITOR AT DOOR' : 'VISITOR ACCESS'}
+              {visitorPromptActive ? 'VISITOR AT DOOR' : 'VISITOR ACCESS'}
             </h1>
             <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Approve/deny doorbell requests and control Guest Mode chime.
+              Approve/deny doorbell requests and mute the chime with Guest Mode.
             </p>
           </div>
 
           <span
             className={cn(
-              'font-mono-ui rounded-brutal shadow-brutal-sm flex items-center gap-1.5 border-2 border-[var(--ink)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider',
-              telemetry.guestModeActive
-                ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                : 'bg-[var(--accent-wash)] text-[var(--ink)]',
+              'font-mono-ui rounded-brutal shadow-brutal-sm flex items-center gap-1.5 border-2 border-[var(--ink)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#241725]',
+              visitorPromptActive
+                ? 'animate-pulse bg-[var(--warning)]'
+                : 'bg-[var(--sage)]',
             )}
           >
-            {telemetry.guestModeActive ? (
-              <VolumeX className="h-3.5 w-3.5" />
-            ) : (
-              <BellRing className="h-3.5 w-3.5" />
-            )}
-            GUEST MODE: {telemetry.guestModeActive ? 'ON' : 'OFF'}
+            <BellRing className="h-3.5 w-3.5" />
+            {visitorPromptActive ? 'VISITOR WAITING' : 'STANDBY'}
           </span>
         </div>
 
         {/* Live Visitor Prompt Banner */}
-        {hasVisitorPrompt && (
+        {visitorPromptActive && (
           <div className="rounded-brutal shadow-brutal-sm flex items-center gap-3 border-2 border-[var(--ink)] bg-[var(--accent-wash)] p-4">
             <BellRing className="h-5 w-5 animate-pulse text-[var(--accent)]" />
             <div>
@@ -110,7 +108,10 @@ export function VisitorAccessCard({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <button
             type="button"
-            onClick={() => onSendCommand({ command: 'UNLOCK' })}
+            onClick={() => {
+              onDismissVisitor();
+              onSendCommand({ command: 'UNLOCK' });
+            }}
             className="btn-brutal font-display flex h-14 items-center justify-center gap-2 bg-[var(--accent)] px-6 text-base font-bold text-[var(--accent-ink)] hover:bg-[var(--accent-strong)]"
           >
             <Check className="h-5 w-5" />
@@ -118,7 +119,10 @@ export function VisitorAccessCard({
           </button>
           <button
             type="button"
-            onClick={() => onSendCommand({ command: 'LOCK' })}
+            onClick={() => {
+              onDismissVisitor();
+              onSendCommand({ command: 'LOCK' });
+            }}
             className="btn-brutal font-display flex h-14 items-center justify-center gap-2 bg-[var(--paper)] px-6 text-base font-bold text-[var(--ink)] hover:bg-[var(--shade)]"
           >
             <X className="h-5 w-5" />
@@ -129,7 +133,12 @@ export function VisitorAccessCard({
             onClick={() =>
               onSendCommand({ guestModeActive: !telemetry.guestModeActive })
             }
-            className="btn-brutal font-display flex h-14 items-center justify-center gap-2 bg-[var(--accent-soft)] px-6 text-base font-bold text-[#241725]"
+            className={cn(
+              'btn-brutal font-display flex h-14 items-center justify-center gap-2 px-6 text-base font-bold',
+              telemetry.guestModeActive
+                ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                : 'bg-[var(--accent-soft)] text-[#241725]',
+            )}
           >
             {telemetry.guestModeActive ? (
               <VolumeX className="h-5 w-5" />

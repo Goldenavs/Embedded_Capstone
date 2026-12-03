@@ -46,6 +46,11 @@ inline void handleFeature3Visitor() {
     bellBtnFlag = false;
     lastDebounceBell = millis();
 
+    if (currentDoorState == OPEN) {
+      Serial.println("[Visitor] Doorbell ignored (door already OPEN)");
+      return;
+    }
+
     if (!guestModeActive && !alarmActive) {
       tone(PIN_BUZZER, 1000, 200);
     }

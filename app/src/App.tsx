@@ -22,6 +22,8 @@ export function App() {
     unlockedAt,
     doorOpenedAt,
     ajarDismissedForOpen,
+    visitorPromptActive,
+    dismissVisitorPrompt,
     sendCommand,
   } = useAwsIotMqtt();
 
@@ -103,7 +105,12 @@ export function App() {
               />
             )}
             {activeTab === 'visitor' && (
-              <VisitorAccessCard telemetry={telemetry} onSendCommand={sendCommand} />
+              <VisitorAccessCard
+                telemetry={telemetry}
+                visitorPromptActive={visitorPromptActive}
+                onDismissVisitor={dismissVisitorPrompt}
+                onSendCommand={sendCommand}
+              />
             )}
             {activeTab === 'audit' && <AuditLogTable />}
           </motion.div>

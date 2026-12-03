@@ -28,6 +28,7 @@ export function useAwsIotMqtt() {
   const [unlockedAt, setUnlockedAt] = useState<number | null>(null);
   const [doorOpenedAt, setDoorOpenedAt] = useState<number | null>(null);
   const [ajarDismissedForOpen, setAjarDismissedForOpen] = useState(false);
+  const [visitorPromptActive, setVisitorPromptActive] = useState(false);
   const telemetryRef = useRef(telemetry);
   useEffect(() => {
     telemetryRef.current = telemetry;
@@ -93,6 +94,12 @@ export function useAwsIotMqtt() {
 
           if (nextAlarm) {
             setAjarDismissedForOpen(true);
+          }
+
+          if (row.trigger_source === 'DOORBELL_PRESS') {
+            setVisitorPromptActive(true);
+          } else if (nextLock === 'UNLOCKED' || nextDoor === 'OPEN') {
+            setVisitorPromptActive(false);
           }
 
           setTelemetry((curr) => ({
@@ -201,6 +208,10 @@ export function useAwsIotMqtt() {
     }
   }, []);
 
+  const dismissVisitorPrompt = useCallback(() => {
+    setVisitorPromptActive(false);
+  }, []);
+
   return {
     connectionStatus,
     telemetry,
@@ -208,6 +219,8 @@ export function useAwsIotMqtt() {
     unlockedAt,
     doorOpenedAt,
     ajarDismissedForOpen,
+    visitorPromptActive,
+    dismissVisitorPrompt,
     sendCommand,
   };
 }
