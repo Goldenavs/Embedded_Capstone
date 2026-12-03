@@ -99,6 +99,8 @@ inline void applyCommandPayload(const char* cmd,
   }
   if (hasAjarTimeout) {
     setAjarTimeoutSec(ajarSec);
+    lockPrefs.putBool("alarmEn", alarmSystemEnabled);
+    lockPrefs.putInt("ajarSec", ajarTimeoutSec);
   }
   if (cmd && cmd[0] != '\0') {
     if (strcmp(cmd, "LOCK") == 0 || strcmp(cmd, "lock") == 0) {
@@ -341,6 +343,8 @@ inline void initFeature4Telemetry() {
   lockPrefs.begin("doorlock", false);
   autoLockEnabled = lockPrefs.getBool("enabled", true);
   autoLockDurationSec = lockPrefs.getInt("durSec", 10);
+  alarmSystemEnabled = lockPrefs.getBool("alarmEn", true);
+  ajarTimeoutSec = lockPrefs.getInt("ajarSec", 30);
 
   Serial.printf("[WiFi] Connecting to %s...\n", WIFI_SSID);
   WiFi.mode(WIFI_STA);
