@@ -151,7 +151,42 @@ inline void pollSupabaseCommands() {
 
   JsonDocument doc;
   if (!deserializeJson(doc, body) && doc.is<JsonArray>()) {
-    for (JsonObject row : doc.as<JsonArray>()) {
+    JsonArray arr = doc.as<JsonArray>();
+    if (arr.size() == 0) return;
+
+    // Batch-mark all fetched rows processed in a single PATCH before executing
+    String idList = "(";
+    bool firstId = true;
+    for (JsonObject row : arr) {
+      const char* id = row["id"] | "";
+      if (strlen(id) > 0) {
+        if (!firstId) idList += ",";
+        idList += id;
+        firstId = false;
+      }
+    }
+    idList += ")";
+
+    if (!firstId) {
+      HTTPClient patchHttp;
+      patchHttp.setReuse(false);
+      patchHttp.setConnectTimeout(2000);
+      patchHttp.setTimeout(2000);
+      String patchUrl = String(SUPABASE_URL) + "/rest/v1/door_commands?id=in." + idList;
+      if (patchHttp.begin(supaClient, patchUrl)) {
+        patchHttp.addHeader("apikey", SUPABASE_ANON_KEY);
+        patchHttp.addHeader("Authorization", String("Bearer ") + SUPABASE_ANON_KEY);
+        patchHttp.addHeader("Content-Type", "application/json");
+        int patchCode = patchHttp.PATCH("{\"processed\":true}");
+        if (patchCode != 200 && patchCode != 204) {
+          Serial.printf("[Supa] Batch PATCH HTTP %d\n", patchCode);
+        }
+        patchHttp.end();
+      }
+      supaClient.stop();
+    }
+
+    for (JsonObject row : arr) {
       const char* id = row["id"] | "";
       const char* cmd =
           row["command"].is<const char*>() ? row["command"].as<const char*>() : nullptr;
@@ -165,20 +200,6 @@ inline void pollSupabaseCommands() {
           row["guest_mode_active"] | guestModeActive,
           row["ajar_timeout_sec"].is<int>(),
           row["ajar_timeout_sec"] | ajarTimeoutSec);
-
-      if (strlen(id) > 0) {
-        HTTPClient patchHttp;
-        patchHttp.setTimeout(1500);
-        String patchUrl = String(SUPABASE_URL) + "/rest/v1/door_commands?id=eq." + id;
-        if (patchHttp.begin(supaClient, patchUrl)) {
-          patchHttp.addHeader("apikey", SUPABASE_ANON_KEY);
-          patchHttp.addHeader("Authorization", String("Bearer ") + SUPABASE_ANON_KEY);
-          patchHttp.addHeader("Content-Type", "application/json");
-          patchHttp.PATCH("{\"processed\":true}");
-          patchHttp.end();
-          supaClient.stop();
-        }
-      }
     }
   }
 }
