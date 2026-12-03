@@ -42,6 +42,7 @@ inline PubSubClient client(net);
 inline LockState currentLockState = LOCKED;
 inline DoorState currentDoorState = CLOSED;
 inline bool alarmActive = false;
+inline bool alarmSystemEnabled = true;
 inline bool guestModeActive = false;
 inline bool autoLockEnabled = true;
 inline int autoLockDurationSec = 10;

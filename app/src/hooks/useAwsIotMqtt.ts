@@ -10,6 +10,7 @@ const DEFAULT_TELEMETRY: TelemetryPayload = {
   lockState: 'LOCKED',
   doorState: 'CLOSED',
   alarmActive: false,
+  alarmSystemEnabled: true,
   triggerSource: 'BOOT',
   autoLockEnabled: true,
   autoLockDurationSec: 10,
@@ -123,6 +124,12 @@ export function useAwsIotMqtt() {
       ...(payload.guestModeActive !== undefined
         ? { guestModeActive: payload.guestModeActive }
         : {}),
+      ...(payload.alarmSystemEnabled !== undefined
+        ? {
+            alarmSystemEnabled: payload.alarmSystemEnabled,
+            ...(payload.alarmSystemEnabled ? {} : { alarmActive: false }),
+          }
+        : {}),
       ...(payload.ajarTimeoutSec !== undefined
         ? { ajarTimeoutSec: payload.ajarTimeoutSec }
         : {}),
@@ -141,7 +148,11 @@ export function useAwsIotMqtt() {
       if (payload.guestModeActive !== undefined) {
         row.guest_mode_active = payload.guestModeActive;
       }
-      if (payload.ajarTimeoutSec !== undefined) {
+      if (payload.alarmSystemEnabled !== undefined) {
+        row.ajar_timeout_sec = payload.alarmSystemEnabled
+          ? payload.ajarTimeoutSec ?? telemetryRef.current.ajarTimeoutSec ?? 30
+          : 0;
+      } else if (payload.ajarTimeoutSec !== undefined) {
         row.ajar_timeout_sec = payload.ajarTimeoutSec;
       }
 

@@ -90,10 +90,18 @@ export function LockControlCard({
             </p>
           </div>
 
-          {countdown !== null && (
+          {countdown !== null ? (
             <span className="font-mono-ui rounded-brutal shadow-brutal-sm animate-pulse border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider">
               AUTO-LOCK IN ~{countdown}s
             </span>
+          ) : (
+            !isLocked &&
+            telemetry.autoLockEnabled &&
+            telemetry.doorState === 'OPEN' && (
+              <span className="font-mono-ui rounded-brutal shadow-brutal-sm border-2 border-[var(--ink)] bg-[var(--warning)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#241725]">
+                AUTO-LOCK PAUSED (DOOR OPEN)
+              </span>
+            )
           )}
         </div>
 
