@@ -10,9 +10,11 @@ void setup() {
   initFeature3Visitor();
   initFeature1Lock();
   initFeature2Security();
-  initFeature4Telemetry();
 
   applyLockState(LOCKED, "BOOT");
+  delay(400);  // Let servo settle before Wi-Fi radio startup spike
+
+  initFeature4Telemetry();
 }
 
 void loop() {

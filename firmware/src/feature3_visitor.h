@@ -11,7 +11,7 @@ inline void updateDisplay(const char* line1, const char* line2) {
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
-  display.println("=== SMART DEADBOLT ===");
+  display.println("== SMART DEADBOLT ==");
   display.setCursor(0, 20);
   display.println(line1);
   display.setCursor(0, 40);
@@ -45,6 +45,11 @@ inline void handleFeature3Visitor() {
   if (bellBtnFlag) {
     bellBtnFlag = false;
     lastDebounceBell = millis();
+
+    if (currentDoorState == OPEN) {
+      Serial.println("[Visitor] Doorbell ignored (door already OPEN)");
+      return;
+    }
 
     if (!guestModeActive && !alarmActive) {
       tone(PIN_BUZZER, 1000, 200);

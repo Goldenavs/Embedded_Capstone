@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
+#include <Preferences.h>
 #include <WiFi.h>
 #include <cstring>
 #include "feature2_security.h"
@@ -36,6 +37,7 @@ struct PendingCommand {
 };
 
 inline WiFiClientSecure supaClient;
+inline Preferences lockPrefs;
 inline unsigned long lastMqttAttempt = 0;
 inline unsigned long lastCmdPoll = 0;
 
@@ -81,10 +83,14 @@ inline void applyCommandPayload(const char* cmd,
   if (hasAutoLock) {
     if (autoLockSec == 0) {
       autoLockEnabled = false;
+      lockPrefs.putBool("enabled", false);
       Serial.println("[Lock] Auto-Lock DISABLED");
     } else if (autoLockSec >= 5 && autoLockSec <= 60) {
       autoLockEnabled = true;
       autoLockDurationSec = autoLockSec;
+      unlockedTimestamp = millis();  // Reset countdown from now when enabled/updated
+      lockPrefs.putBool("enabled", true);
+      lockPrefs.putInt("durSec", autoLockDurationSec);
       Serial.printf("[Lock] Auto-Lock ENABLED (%ds)\n", autoLockDurationSec);
     }
   }
@@ -93,6 +99,8 @@ inline void applyCommandPayload(const char* cmd,
   }
   if (hasAjarTimeout) {
     setAjarTimeoutSec(ajarSec);
+    lockPrefs.putBool("alarmEn", alarmSystemEnabled);
+    lockPrefs.putInt("ajarSec", ajarTimeoutSec);
   }
   if (cmd && cmd[0] != '\0') {
     if (strcmp(cmd, "LOCK") == 0 || strcmp(cmd, "lock") == 0) {
@@ -136,9 +144,9 @@ inline void postDoorLogToSupabase(const TelemetrySnapshot& snap) {
   serializeJson(logDoc, body);
 
   HTTPClient logHttp;
-  logHttp.setReuse(false);
-  logHttp.setConnectTimeout(2000);
-  logHttp.setTimeout(2000);
+  logHttp.setReuse(true);
+  logHttp.setConnectTimeout(5000);
+  logHttp.setTimeout(5000);
   String url = String(SUPABASE_URL) + "/rest/v1/door_logs";
   if (logHttp.begin(supaClient, url)) {
     logHttp.addHeader("apikey", SUPABASE_ANON_KEY);
@@ -147,10 +155,10 @@ inline void postDoorLogToSupabase(const TelemetrySnapshot& snap) {
     int code = logHttp.POST(body);
     if (code != 201 && code != 200) {
       Serial.printf("[Supa] Log HTTP %d\n", code);
+      supaClient.stop();
     }
     logHttp.end();
   }
-  supaClient.stop();
 }
 
 inline void flushTelemetryQueue() {
@@ -214,9 +222,9 @@ inline void pollSupabaseCommands() {
   if (WiFi.status() != WL_CONNECTED) return;
 
   HTTPClient http;
-  http.setReuse(false);
-  http.setConnectTimeout(2000);
-  http.setTimeout(2000);
+  http.setReuse(true);
+  http.setConnectTimeout(5000);
+  http.setTimeout(5000);
   String url = String(SUPABASE_URL) +
                "/rest/v1/door_commands?processed=eq.false&order=created_at.asc&limit=5";
 
@@ -230,9 +238,9 @@ inline void pollSupabaseCommands() {
     body = http.getString();
   } else {
     Serial.printf("[Supa] Poll HTTP %d (%s)\n", httpCode, http.errorToString(httpCode).c_str());
+    supaClient.stop();
   }
   http.end();
-  supaClient.stop();
 
   if (httpCode != 200 || body.length() == 0) return;
 
@@ -255,9 +263,9 @@ inline void pollSupabaseCommands() {
 
     if (!firstId) {
       HTTPClient patchHttp;
-      patchHttp.setReuse(false);
-      patchHttp.setConnectTimeout(2000);
-      patchHttp.setTimeout(2000);
+      patchHttp.setReuse(true);
+      patchHttp.setConnectTimeout(5000);
+      patchHttp.setTimeout(5000);
       String patchUrl = String(SUPABASE_URL) + "/rest/v1/door_commands?id=in." + idList;
       if (patchHttp.begin(supaClient, patchUrl)) {
         patchHttp.addHeader("apikey", SUPABASE_ANON_KEY);
@@ -266,10 +274,10 @@ inline void pollSupabaseCommands() {
         int patchCode = patchHttp.PATCH("{\"processed\":true}");
         if (patchCode != 200 && patchCode != 204) {
           Serial.printf("[Supa] Batch PATCH HTTP %d\n", patchCode);
+          supaClient.stop();
         }
         patchHttp.end();
       }
-      supaClient.stop();
     }
 
     for (JsonObject row : arr) {
@@ -292,10 +300,16 @@ inline void pollSupabaseCommands() {
 
 inline void networkTask(void* param) {
   (void)param;
+  bool wifiWasConnected = false;
+
   for (;;) {
     unsigned long now = millis();
 
     if (WiFi.status() == WL_CONNECTED) {
+      if (!wifiWasConnected) {
+        wifiWasConnected = true;
+        Serial.printf("[WiFi] Connected! IP=%s\n", WiFi.localIP().toString().c_str());
+      }
       if (!client.connected()) {
         if (now - lastMqttAttempt >= MQTT_RETRY_INTERVAL_MS) {
           lastMqttAttempt = now;
@@ -316,6 +330,9 @@ inline void networkTask(void* param) {
         lastCmdPoll = now;
         pollSupabaseCommands();
       }
+    } else if (wifiWasConnected) {
+      wifiWasConnected = false;
+      Serial.println("[WiFi] Disconnected — retrying...");
     }
 
     vTaskDelay(pdMS_TO_TICKS(20));
@@ -323,11 +340,18 @@ inline void networkTask(void* param) {
 }
 
 inline void initFeature4Telemetry() {
+  lockPrefs.begin("doorlock", false);
+  autoLockEnabled = lockPrefs.getBool("enabled", true);
+  autoLockDurationSec = lockPrefs.getInt("durSec", 10);
+  alarmSystemEnabled = lockPrefs.getBool("alarmEn", true);
+  ajarTimeoutSec = lockPrefs.getInt("ajarSec", 30);
+
+  Serial.printf("[WiFi] Connecting to %s...\n", WIFI_SSID);
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   supaClient.setInsecure();
-  supaClient.setTimeout(2);
+  supaClient.setTimeout(5);
   net.setCACert(AWS_CERT_CA);
   net.setCertificate(AWS_CERT_CRT);
   net.setPrivateKey(AWS_CERT_PRIVATE);

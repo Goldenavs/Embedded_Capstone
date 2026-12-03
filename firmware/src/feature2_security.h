@@ -36,10 +36,21 @@ inline DoorState readDoorSensor() {
 }
 
 inline void setAjarTimeoutSec(int seconds) {
-  ajarTimeoutSec = constrain(seconds, AJAR_TIMEOUT_MIN_SEC, AJAR_TIMEOUT_MAX_SEC);
+  if (seconds == 0) {
+    alarmSystemEnabled = false;
+    alarmActive = false;
+    digitalWrite(PIN_BUZZER, LOW);
+    Serial.println("[Security] Alarm system DISABLED");
+  } else {
+    alarmSystemEnabled = true;
+    ajarTimeoutSec = constrain(seconds, AJAR_TIMEOUT_MIN_SEC, AJAR_TIMEOUT_MAX_SEC);
+    Serial.printf("[Security] Alarm system ENABLED (ajar=%ds)\n", ajarTimeoutSec);
+  }
 }
 
 inline void triggerAlarm(AlarmReason reason, const char* triggerSource, const char* oledLine2) {
+  noTone(PIN_BUZZER);
+  pinMode(PIN_BUZZER, OUTPUT);  // Reclaim GPIO 32 from LEDC if tone() was used
   alarmActive = true;
   alarmReason = reason;
   alarmFiredThisOpening = true;
@@ -83,7 +94,7 @@ inline void handleFeature2Security() {
     if (currentDoorState == OPEN) {
       doorOpenTimestamp = now;
       alarmFiredThisOpening = false;
-      if (currentLockState == LOCKED) {
+      if (alarmSystemEnabled && currentLockState == LOCKED) {
         triggerAlarm(ALARM_FORCED_ENTRY, "FORCED_ENTRY", "FORCED ENTRY");
       } else {
         publishTelemetry("DOOR_OPENED");
@@ -99,7 +110,7 @@ inline void handleFeature2Security() {
   }
 
   // 2. Door-ajar timer.
-  if (currentDoorState == OPEN && !alarmActive && !alarmFiredThisOpening &&
+  if (alarmSystemEnabled && currentDoorState == OPEN && !alarmActive && !alarmFiredThisOpening &&
       now - doorOpenTimestamp >= (unsigned long)ajarTimeoutSec * 1000UL) {
     triggerAlarm(ALARM_DOOR_AJAR, "DOOR_AJAR", "DOOR LEFT OPEN");
   }

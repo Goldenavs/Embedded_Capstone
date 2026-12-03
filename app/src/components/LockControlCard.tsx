@@ -5,11 +5,15 @@ import type { CommandPayload, TelemetryPayload } from '../types/door';
 
 interface LockControlCardProps {
   telemetry: TelemetryPayload;
+  pendingCommand: 'LOCK' | 'UNLOCK' | null;
+  unlockedAt: number | null;
   onSendCommand: (payload: CommandPayload) => void;
 }
 
 export function LockControlCard({
   telemetry,
+  pendingCommand,
+  unlockedAt,
   onSendCommand,
 }: LockControlCardProps) {
   const isLocked = telemetry.lockState === 'LOCKED';
@@ -17,33 +21,31 @@ export function LockControlCard({
     !isLocked &&
     telemetry.autoLockEnabled &&
     telemetry.doorState === 'CLOSED' &&
-    telemetry.autoLockDurationSec > 0;
+    telemetry.autoLockDurationSec > 0 &&
+    unlockedAt !== null;
 
-  const [elapsedSec, setElapsedSec] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [isEditingTimer, setIsEditingTimer] = useState(false);
   const [draftDuration, setDraftDuration] = useState(telemetry.autoLockDurationSec);
 
   useEffect(() => {
     if (!isCountdownActive) return;
 
-    const startedAt = Date.now();
     const interval = window.setInterval(() => {
-      const nextElapsed = Math.floor((Date.now() - startedAt) / 1000);
-      setElapsedSec(nextElapsed);
-      if (nextElapsed >= telemetry.autoLockDurationSec) {
-        window.clearInterval(interval);
-      }
+      setNowMs(Date.now());
     }, 500);
 
-    return () => {
-      window.clearInterval(interval);
-      setElapsedSec(0);
-    };
-  }, [isCountdownActive, telemetry.autoLockDurationSec]);
+    return () => window.clearInterval(interval);
+  }, [isCountdownActive]);
 
-  const countdown = isCountdownActive
-    ? Math.max(0, telemetry.autoLockDurationSec - elapsedSec)
-    : null;
+  const countdown =
+    isCountdownActive && unlockedAt !== null
+      ? Math.max(
+          0,
+          telemetry.autoLockDurationSec -
+            Math.max(0, Math.floor((nowMs - unlockedAt) / 1000)),
+        )
+      : null;
 
   const handleToggleEditTimer = () => {
     if (isEditingTimer) {
@@ -88,10 +90,18 @@ export function LockControlCard({
             </p>
           </div>
 
-          {countdown !== null && (
+          {countdown !== null ? (
             <span className="font-mono-ui rounded-brutal shadow-brutal-sm animate-pulse border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider">
-              AUTO-LOCK IN {countdown}s
+              AUTO-LOCK IN ~{countdown}s
             </span>
+          ) : (
+            !isLocked &&
+            telemetry.autoLockEnabled &&
+            telemetry.doorState === 'OPEN' && (
+              <span className="font-mono-ui rounded-brutal shadow-brutal-sm border-2 border-[var(--ink)] bg-[var(--warning)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#241725]">
+                AUTO-LOCK PAUSED (DOOR OPEN)
+              </span>
+            )
           )}
         </div>
 
@@ -99,31 +109,43 @@ export function LockControlCard({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button
             type="button"
-            disabled={isLocked}
+            disabled={isLocked || pendingCommand !== null}
             onClick={() => onSendCommand({ command: 'LOCK' })}
             className={cn(
               'font-display rounded-brutal flex h-16 items-center justify-center gap-2 border-2 border-[var(--ink)] px-6 text-base font-bold transition-all',
               isLocked
                 ? 'cursor-not-allowed bg-[var(--sage)] text-[#241725] opacity-90 shadow-none'
-                : 'btn-brutal bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-strong)]',
+                : pendingCommand !== null
+                  ? 'cursor-wait bg-[var(--shade)] text-[var(--ink-soft)] opacity-75 shadow-none'
+                  : 'btn-brutal bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-strong)]',
             )}
           >
             <Lock className="h-5 w-5" />
-            {isLocked ? 'Locked (Active)' : 'Lock Deadbolt'}
+            {pendingCommand === 'LOCK'
+              ? 'Locking...'
+              : isLocked
+                ? 'Locked (Active)'
+                : 'Lock Deadbolt'}
           </button>
           <button
             type="button"
-            disabled={!isLocked}
+            disabled={!isLocked || pendingCommand !== null}
             onClick={() => onSendCommand({ command: 'UNLOCK' })}
             className={cn(
               'font-display rounded-brutal flex h-16 items-center justify-center gap-2 border-2 border-[var(--ink)] px-6 text-base font-bold text-[#241725] transition-all',
               !isLocked
                 ? 'cursor-not-allowed bg-[var(--warning)] opacity-90 shadow-none'
-                : 'btn-brutal bg-[var(--accent-soft)]',
+                : pendingCommand !== null
+                  ? 'cursor-wait bg-[var(--shade)] text-[var(--ink-soft)] opacity-75 shadow-none'
+                  : 'btn-brutal bg-[var(--accent-soft)]',
             )}
           >
             <Unlock className="h-5 w-5" />
-            {!isLocked ? 'Unlocked (Active)' : 'Unlock Deadbolt'}
+            {pendingCommand === 'UNLOCK'
+              ? 'Unlocking...'
+              : !isLocked
+                ? 'Unlocked (Active)'
+                : 'Unlock Deadbolt'}
           </button>
         </div>
 
