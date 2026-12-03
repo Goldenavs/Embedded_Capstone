@@ -97,43 +97,47 @@ inline void pollSupabaseCommands() {
   http.addHeader("Authorization", String("Bearer ") + SUPABASE_ANON_KEY);
 
   int httpCode = http.GET();
+  String body;
   if (httpCode == 200) {
-    String body = http.getString();
-    JsonDocument doc;
-    if (!deserializeJson(doc, body) && doc.is<JsonArray>()) {
-      for (JsonObject row : doc.as<JsonArray>()) {
-        const char* id = row["id"] | "";
-        const char* cmd =
-            row["command"].is<const char*>() ? row["command"].as<const char*>() : nullptr;
-
-        Serial.printf("[Supa] Received command id=%s cmd=%s\n", id, cmd ? cmd : "settings");
-        applyCommandPayload(
-            cmd,
-            row["auto_lock_duration_sec"].is<int>(),
-            row["auto_lock_duration_sec"] | autoLockDurationSec,
-            row["guest_mode_active"].is<bool>(),
-            row["guest_mode_active"] | guestModeActive,
-            row["ajar_timeout_sec"].is<int>(),
-            row["ajar_timeout_sec"] | ajarTimeoutSec);
-
-        if (strlen(id) > 0) {
-          HTTPClient patchHttp;
-          patchHttp.setTimeout(1500);
-          String patchUrl = String(SUPABASE_URL) + "/rest/v1/door_commands?id=eq." + id;
-          if (patchHttp.begin(supaClient, patchUrl)) {
-            patchHttp.addHeader("apikey", SUPABASE_ANON_KEY);
-            patchHttp.addHeader("Authorization", String("Bearer ") + SUPABASE_ANON_KEY);
-            patchHttp.addHeader("Content-Type", "application/json");
-            patchHttp.PATCH("{\"processed\":true}");
-            patchHttp.end();
-          }
-        }
-      }
-    }
+    body = http.getString();
   } else {
     Serial.printf("[Supa] Poll HTTP %d (check door_commands table / RLS)\n", httpCode);
   }
   http.end();
+
+  if (httpCode != 200 || body.length() == 0) return;
+
+  JsonDocument doc;
+  if (!deserializeJson(doc, body) && doc.is<JsonArray>()) {
+    for (JsonObject row : doc.as<JsonArray>()) {
+      const char* id = row["id"] | "";
+      const char* cmd =
+          row["command"].is<const char*>() ? row["command"].as<const char*>() : nullptr;
+
+      Serial.printf("[Supa] Received command id=%s cmd=%s\n", id, cmd ? cmd : "settings");
+      applyCommandPayload(
+          cmd,
+          row["auto_lock_duration_sec"].is<int>(),
+          row["auto_lock_duration_sec"] | autoLockDurationSec,
+          row["guest_mode_active"].is<bool>(),
+          row["guest_mode_active"] | guestModeActive,
+          row["ajar_timeout_sec"].is<int>(),
+          row["ajar_timeout_sec"] | ajarTimeoutSec);
+
+      if (strlen(id) > 0) {
+        HTTPClient patchHttp;
+        patchHttp.setTimeout(1500);
+        String patchUrl = String(SUPABASE_URL) + "/rest/v1/door_commands?id=eq." + id;
+        if (patchHttp.begin(supaClient, patchUrl)) {
+          patchHttp.addHeader("apikey", SUPABASE_ANON_KEY);
+          patchHttp.addHeader("Authorization", String("Bearer ") + SUPABASE_ANON_KEY);
+          patchHttp.addHeader("Content-Type", "application/json");
+          patchHttp.PATCH("{\"processed\":true}");
+          patchHttp.end();
+        }
+      }
+    }
+  }
 }
 
 inline void initFeature4Telemetry() {
