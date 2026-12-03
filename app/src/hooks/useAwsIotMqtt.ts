@@ -109,6 +109,9 @@ export function useAwsIotMqtt() {
       ...(payload.guestModeActive !== undefined
         ? { guestModeActive: payload.guestModeActive }
         : {}),
+      ...(payload.ajarTimeoutSec !== undefined
+        ? { ajarTimeoutSec: payload.ajarTimeoutSec }
+        : {}),
     }));
 
     if (supabase) {
@@ -118,6 +121,7 @@ export function useAwsIotMqtt() {
           command: payload.command ?? null,
           auto_lock_duration_sec: payload.autoLockDurationSec ?? null,
           guest_mode_active: payload.guestModeActive ?? null,
+          ajar_timeout_sec: payload.ajarTimeoutSec ?? null,
         })
         .then(({ error }) => {
           if (error) {
