@@ -10,9 +10,10 @@
 // Member 4: Cloud Telemetry & Audit Log Analytics
 // Connectivity: Wi-Fi + AWS IoT Core TLS MQTT + Supabase door_commands polling
 
-constexpr unsigned long MQTT_RETRY_INTERVAL_MS = 3000;
-constexpr unsigned long CMD_POLL_INTERVAL_MS = 1500;
+constexpr unsigned long MQTT_RETRY_INTERVAL_MS = 5000;
+constexpr unsigned long CMD_POLL_INTERVAL_MS = 3000;
 
+inline WiFiClientSecure supaClient;
 inline unsigned long lastMqttAttempt = 0;
 inline unsigned long lastCmdPoll = 0;
 
@@ -56,7 +57,8 @@ inline void publishTelemetry(const char* triggerSource) {
   serializeJson(doc, jsonBuffer);
 
   if (client.connected()) {
-    client.publish(TOPIC_PUB, jsonBuffer);
+    bool ok = client.publish(TOPIC_PUB, jsonBuffer);
+    Serial.printf("[MQTT] Publish (%s): %s\n", triggerSource, ok ? "OK" : "FAILED");
   } else {
     Serial.printf("[MQTT] Offline — skipped publish (%s)\n", triggerSource);
   }
@@ -85,10 +87,8 @@ inline void messageHandler(char* topic, byte* payload, unsigned int length) {
 inline void pollSupabaseCommands() {
   if (WiFi.status() != WL_CONNECTED) return;
 
-  WiFiClientSecure supaClient;
-  supaClient.setInsecure();
-
   HTTPClient http;
+  http.setTimeout(1500);
   String url = String(SUPABASE_URL) +
                "/rest/v1/door_commands?processed=eq.false&order=created_at.asc&limit=5";
 
@@ -103,8 +103,10 @@ inline void pollSupabaseCommands() {
     if (!deserializeJson(doc, body) && doc.is<JsonArray>()) {
       for (JsonObject row : doc.as<JsonArray>()) {
         const char* id = row["id"] | "";
-        const char* cmd = row["command"].is<const char*>() ? row["command"].as<const char*>() : nullptr;
+        const char* cmd =
+            row["command"].is<const char*>() ? row["command"].as<const char*>() : nullptr;
 
+        Serial.printf("[Supa] Received command id=%s cmd=%s\n", id, cmd ? cmd : "settings");
         applyCommandPayload(
             cmd,
             row["auto_lock_duration_sec"].is<int>(),
@@ -114,9 +116,9 @@ inline void pollSupabaseCommands() {
             row["ajar_timeout_sec"].is<int>(),
             row["ajar_timeout_sec"] | ajarTimeoutSec);
 
-        // Mark command processed
         if (strlen(id) > 0) {
           HTTPClient patchHttp;
+          patchHttp.setTimeout(1500);
           String patchUrl = String(SUPABASE_URL) + "/rest/v1/door_commands?id=eq." + id;
           if (patchHttp.begin(supaClient, patchUrl)) {
             patchHttp.addHeader("apikey", SUPABASE_ANON_KEY);
@@ -128,6 +130,8 @@ inline void pollSupabaseCommands() {
         }
       }
     }
+  } else {
+    Serial.printf("[Supa] Poll HTTP %d (check door_commands table / RLS)\n", httpCode);
   }
   http.end();
 }
@@ -136,10 +140,13 @@ inline void initFeature4Telemetry() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
+  supaClient.setInsecure();
   net.setCACert(AWS_CERT_CA);
   net.setCertificate(AWS_CERT_CRT);
   net.setPrivateKey(AWS_CERT_PRIVATE);
   client.setServer(AWS_IOT_ENDPOINT, 8883);
+  client.setKeepAlive(60);
+  client.setBufferSize(512);
   client.setCallback(messageHandler);
 }
 
