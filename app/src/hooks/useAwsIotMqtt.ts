@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import type {
   CommandPayload,
@@ -23,6 +23,10 @@ export function useAwsIotMqtt() {
     );
   const [telemetry, setTelemetry] =
     useState<TelemetryPayload>(DEFAULT_TELEMETRY);
+  const telemetryRef = useRef(telemetry);
+  useEffect(() => {
+    telemetryRef.current = telemetry;
+  }, [telemetry]);
 
   useEffect(() => {
     const client = supabase;
@@ -117,7 +121,11 @@ export function useAwsIotMqtt() {
     if (supabase) {
       const row: Record<string, unknown> = {};
       if (payload.command !== undefined) row.command = payload.command;
-      if (payload.autoLockDurationSec !== undefined) {
+      if (payload.autoLockEnabled !== undefined) {
+        row.auto_lock_duration_sec = payload.autoLockEnabled
+          ? payload.autoLockDurationSec ?? telemetryRef.current.autoLockDurationSec
+          : 0;
+      } else if (payload.autoLockDurationSec !== undefined) {
         row.auto_lock_duration_sec = payload.autoLockDurationSec;
       }
       if (payload.guestModeActive !== undefined) {

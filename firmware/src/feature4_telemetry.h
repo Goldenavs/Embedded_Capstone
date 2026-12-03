@@ -24,8 +24,15 @@ inline void applyCommandPayload(const char* cmd,
                                 bool guestMode,
                                 bool hasAjarTimeout,
                                 int ajarSec) {
-  if (hasAutoLock && autoLockSec >= 5 && autoLockSec <= 60) {
-    autoLockDurationSec = autoLockSec;
+  if (hasAutoLock) {
+    if (autoLockSec == 0) {
+      autoLockEnabled = false;
+      Serial.println("[Lock] Auto-Lock DISABLED");
+    } else if (autoLockSec >= 5 && autoLockSec <= 60) {
+      autoLockEnabled = true;
+      autoLockDurationSec = autoLockSec;
+      Serial.printf("[Lock] Auto-Lock ENABLED (%ds)\n", autoLockDurationSec);
+    }
   }
   if (hasGuestMode) {
     guestModeActive = guestMode;
