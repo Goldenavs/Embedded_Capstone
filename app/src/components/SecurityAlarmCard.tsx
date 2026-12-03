@@ -17,6 +17,8 @@ const DEFAULT_AJAR_TIMEOUT_SEC = 30;
 
 interface SecurityAlarmCardProps {
   telemetry: TelemetryPayload;
+  doorOpenedAt: number | null;
+  ajarDismissedForOpen: boolean;
   onSendCommand: (payload: CommandPayload) => void;
 }
 
@@ -28,6 +30,8 @@ function alarmLabel(telemetry: TelemetryPayload): string {
 
 export function SecurityAlarmCard({
   telemetry,
+  doorOpenedAt,
+  ajarDismissedForOpen,
   onSendCommand,
 }: SecurityAlarmCardProps) {
   const isClosed = telemetry.doorState === 'CLOSED';
@@ -50,31 +54,32 @@ export function SecurityAlarmCard({
   }
 
   const isCountdownActive =
-    alarmEnabled && !isClosed && !telemetry.alarmActive && deviceAjarTimeout > 0;
+    alarmEnabled &&
+    !isClosed &&
+    !telemetry.alarmActive &&
+    !ajarDismissedForOpen &&
+    doorOpenedAt !== null &&
+    deviceAjarTimeout > 0;
 
-  const [elapsedSec, setElapsedSec] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     if (!isCountdownActive) return;
 
-    const startedAt = Date.now();
     const interval = window.setInterval(() => {
-      const nextElapsed = Math.floor((Date.now() - startedAt) / 1000);
-      setElapsedSec(nextElapsed);
-      if (nextElapsed >= deviceAjarTimeout) {
-        window.clearInterval(interval);
-      }
+      setNowMs(Date.now());
     }, 500);
 
-    return () => {
-      window.clearInterval(interval);
-      setElapsedSec(0);
-    };
-  }, [isCountdownActive, deviceAjarTimeout]);
+    return () => window.clearInterval(interval);
+  }, [isCountdownActive]);
 
-  const countdown = isCountdownActive
-    ? Math.max(0, deviceAjarTimeout - elapsedSec)
-    : null;
+  const countdown =
+    isCountdownActive && doorOpenedAt !== null
+      ? Math.max(
+          0,
+          deviceAjarTimeout - Math.floor((nowMs - doorOpenedAt) / 1000),
+        )
+      : null;
 
   const handleToggleEditTimeout = () => {
     if (isEditingTimeout) {

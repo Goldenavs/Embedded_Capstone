@@ -6,12 +6,14 @@ import type { CommandPayload, TelemetryPayload } from '../types/door';
 interface LockControlCardProps {
   telemetry: TelemetryPayload;
   pendingCommand: 'LOCK' | 'UNLOCK' | null;
+  unlockedAt: number | null;
   onSendCommand: (payload: CommandPayload) => void;
 }
 
 export function LockControlCard({
   telemetry,
   pendingCommand,
+  unlockedAt,
   onSendCommand,
 }: LockControlCardProps) {
   const isLocked = telemetry.lockState === 'LOCKED';
@@ -19,33 +21,31 @@ export function LockControlCard({
     !isLocked &&
     telemetry.autoLockEnabled &&
     telemetry.doorState === 'CLOSED' &&
-    telemetry.autoLockDurationSec > 0;
+    telemetry.autoLockDurationSec > 0 &&
+    unlockedAt !== null;
 
-  const [elapsedSec, setElapsedSec] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [isEditingTimer, setIsEditingTimer] = useState(false);
   const [draftDuration, setDraftDuration] = useState(telemetry.autoLockDurationSec);
 
   useEffect(() => {
     if (!isCountdownActive) return;
 
-    const startedAt = Date.now();
     const interval = window.setInterval(() => {
-      const nextElapsed = Math.floor((Date.now() - startedAt) / 1000);
-      setElapsedSec(nextElapsed);
-      if (nextElapsed >= telemetry.autoLockDurationSec) {
-        window.clearInterval(interval);
-      }
+      setNowMs(Date.now());
     }, 500);
 
-    return () => {
-      window.clearInterval(interval);
-      setElapsedSec(0);
-    };
-  }, [isCountdownActive, telemetry.autoLockDurationSec]);
+    return () => window.clearInterval(interval);
+  }, [isCountdownActive]);
 
-  const countdown = isCountdownActive
-    ? Math.max(0, telemetry.autoLockDurationSec - elapsedSec)
-    : null;
+  const countdown =
+    isCountdownActive && unlockedAt !== null
+      ? Math.max(
+          0,
+          telemetry.autoLockDurationSec -
+            Math.floor((nowMs - unlockedAt) / 1000),
+        )
+      : null;
 
   const handleToggleEditTimer = () => {
     if (isEditingTimer) {

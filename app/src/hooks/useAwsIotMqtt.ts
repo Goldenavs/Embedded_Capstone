@@ -25,6 +25,9 @@ export function useAwsIotMqtt() {
   const [telemetry, setTelemetry] =
     useState<TelemetryPayload>(DEFAULT_TELEMETRY);
   const [pendingCommand, setPendingCommand] = useState<'LOCK' | 'UNLOCK' | null>(null);
+  const [unlockedAt, setUnlockedAt] = useState<number | null>(null);
+  const [doorOpenedAt, setDoorOpenedAt] = useState<number | null>(null);
+  const [ajarDismissedForOpen, setAjarDismissedForOpen] = useState(false);
   const telemetryRef = useRef(telemetry);
   useEffect(() => {
     telemetryRef.current = telemetry;
@@ -69,8 +72,31 @@ export function useAwsIotMqtt() {
             alarm_active?: boolean;
             trigger_source?: string;
           };
-          setTelemetry((prev) => ({
-            ...prev,
+          const prev = telemetryRef.current;
+          const nextLock = row.lock_state ?? prev.lockState;
+          const nextDoor = row.door_state ?? prev.doorState;
+          const nextAlarm = row.alarm_active ?? prev.alarmActive;
+
+          if (nextLock === 'UNLOCKED' && prev.lockState !== 'UNLOCKED') {
+            setUnlockedAt(Date.now());
+          } else if (nextLock === 'LOCKED') {
+            setUnlockedAt(null);
+          }
+
+          if (nextDoor === 'OPEN' && prev.doorState !== 'OPEN') {
+            setDoorOpenedAt(Date.now());
+            setAjarDismissedForOpen(false);
+          } else if (nextDoor === 'CLOSED') {
+            setDoorOpenedAt(null);
+            setAjarDismissedForOpen(false);
+          }
+
+          if (nextAlarm) {
+            setAjarDismissedForOpen(true);
+          }
+
+          setTelemetry((curr) => ({
+            ...curr,
             ...(row.lock_state ? { lockState: row.lock_state } : {}),
             ...(row.door_state ? { doorState: row.door_state } : {}),
             ...(row.alarm_active !== undefined
@@ -98,6 +124,14 @@ export function useAwsIotMqtt() {
   }, []);
 
   const sendCommand = useCallback((payload: CommandPayload) => {
+    if (payload.command === 'SILENCE_ALARM') {
+      setAjarDismissedForOpen(true);
+    }
+    if (payload.autoLockEnabled === true || payload.autoLockDurationSec !== undefined) {
+      if (telemetryRef.current.lockState === 'UNLOCKED') {
+        setUnlockedAt(Date.now());
+      }
+    }
     if (payload.command === 'LOCK' || payload.command === 'UNLOCK') {
       if (supabase) {
         setPendingCommand(payload.command);
@@ -171,6 +205,9 @@ export function useAwsIotMqtt() {
     connectionStatus,
     telemetry,
     pendingCommand,
+    unlockedAt,
+    doorOpenedAt,
+    ajarDismissedForOpen,
     sendCommand,
   };
 }
