@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AuditLogTable } from './components/AuditLogTable';
 import { LockControlCard } from './components/LockControlCard';
@@ -49,39 +48,11 @@ export function App() {
         onTabChange={setActiveTab}
         connectionStatus={connectionStatus}
         isDark={isDark}
+        alarmActive={telemetry.alarmActive}
         onToggleTheme={() => setIsDark((prev) => !prev)}
       />
 
       <main className="flex w-full flex-1 flex-col space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-        {/* Global Forced-Entry Alert Banner */}
-        <AnimatePresence>
-          {telemetry.alarmActive && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="rounded-brutal shadow-brutal flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--ink)] bg-[var(--danger)] px-4 py-3 text-[#FAF5E8]"
-            >
-              <div className="flex items-center gap-2.5">
-                <AlertTriangle className="h-5 w-5 animate-pulse" />
-                <span className="font-mono-ui text-xs font-bold uppercase tracking-wider">
-                  {telemetry.triggerSource === 'DOOR_AJAR'
-                    ? 'DOOR LEFT OPEN'
-                    : 'FORCED ENTRY DETECTED'}{' '}
-                  · ALARM ACTIVE
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => sendCommand({ command: 'SILENCE_ALARM' })}
-                className="btn-brutal-sm font-mono-ui bg-[var(--paper)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--ink)]"
-              >
-                Silence Alarm
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Active Feature Screen */}
         <AnimatePresence mode="wait">
           <motion.div

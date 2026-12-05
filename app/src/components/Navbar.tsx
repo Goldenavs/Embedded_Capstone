@@ -15,6 +15,7 @@ interface NavbarProps {
   onTabChange: (tab: NavTabId) => void;
   connectionStatus: MqttConnectionStatus;
   isDark: boolean;
+  alarmActive: boolean;
   onToggleTheme: () => void;
 }
 
@@ -30,6 +31,7 @@ export function Navbar({
   onTabChange,
   connectionStatus,
   isDark,
+  alarmActive,
   onToggleTheme,
 }: NavbarProps) {
   const logoSrc = isDark ? '/Logo/Kandado-Dark.png' : '/Logo/Kandado-Light.png';
@@ -75,6 +77,15 @@ export function Navbar({
                   )}
                   <Icon className="relative z-10 h-3.5 w-3.5" />
                   <span className="relative z-10">{label}</span>
+                  {id === 'security' && alarmActive && (
+                    <span
+                      aria-label="Alarm active"
+                      className="relative z-10 flex h-2.5 w-2.5"
+                    >
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--danger)] opacity-75" />
+                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[var(--ink)] bg-[var(--danger)]" />
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -141,6 +152,15 @@ export function Navbar({
                 )}
                 <Icon className="relative z-10 h-4 w-4" />
                 <span className="relative z-10">{label}</span>
+                {id === 'security' && alarmActive && (
+                  <span
+                    aria-label="Alarm active"
+                    className="absolute top-1.5 right-3 z-10 flex h-2.5 w-2.5"
+                  >
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--danger)] opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[var(--ink)] bg-[var(--danger)]" />
+                  </span>
+                )}
               </button>
             );
           })}
