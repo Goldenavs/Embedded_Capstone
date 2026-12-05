@@ -5,7 +5,7 @@ interface SplashScreenProps {
 }
 
 export function SplashScreen({ isDark }: SplashScreenProps) {
-  const logoSrc = isDark ? '/Kandado - Dark.png' : '/Kandado - Light.png';
+  const logoSrc = isDark ? '/Logo/Kandado-Dark.png' : '/Logo/Kandado-Light.png';
 
   return (
     <motion.div

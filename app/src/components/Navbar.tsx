@@ -32,7 +32,7 @@ export function Navbar({
   isDark,
   onToggleTheme,
 }: NavbarProps) {
-  const logoSrc = isDark ? '/Kandado - Dark.png' : '/Kandado - Light.png';
+  const logoSrc = isDark ? '/Logo/Kandado-Dark.png' : '/Logo/Kandado-Light.png';
 
   return (
     <>

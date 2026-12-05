@@ -8,6 +8,7 @@ interface LockControlCardProps {
   telemetry: TelemetryPayload;
   pendingCommand: 'LOCK' | 'UNLOCK' | null;
   unlockedAt: number | null;
+  isDark: boolean;
   onSendCommand: (payload: CommandPayload) => void;
 }
 
@@ -15,9 +16,14 @@ export function LockControlCard({
   telemetry,
   pendingCommand,
   unlockedAt,
+  isDark,
   onSendCommand,
 }: LockControlCardProps) {
   const isLocked = telemetry.lockState === 'LOCKED';
+  const lockLabel = isLocked ? 'Locked' : 'Unlocked';
+  const doorLabel = telemetry.doorState === 'OPEN' ? 'Open' : 'Closed';
+  const themeLabel = isDark ? 'Dark' : 'Light';
+  const stateImageSrc = `/States/${lockLabel}-${doorLabel}-${themeLabel}.png`;
   const isCountdownActive =
     !isLocked &&
     telemetry.autoLockEnabled &&
@@ -76,236 +82,196 @@ export function LockControlCard({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col justify-between gap-5 p-6">
-        {/* Top Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="font-display text-3xl font-black tracking-[-0.03em] sm:text-4xl">
-              {telemetry.lockState}
-            </h1>
-            <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              Deadbolt actuator state and automated re-lock timer.
-            </p>
+      <div className="grid flex-1 grid-cols-1 gap-6 p-6 lg:grid-cols-12">
+        {/* LEFT: Servo Status + Auto-Lock Controls */}
+        <div className="flex flex-col justify-between gap-4 lg:col-span-6">
+          {/* Servo Position & Status Bar */}
+          <div
+            className={cn(
+              'rounded-brutal flex flex-wrap items-center justify-between gap-2 border-2 border-[var(--ink)] px-4 py-3 text-[#241725]',
+              isLocked ? 'bg-[var(--sage)]' : 'bg-[var(--warning)]',
+            )}
+          >
+            <span className="font-mono-ui flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+              {isLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+              SERVO: {isLocked ? '90° ENGAGED' : '0° RETRACTED'}
+            </span>
+            <span className="font-mono-ui text-xs font-bold uppercase tracking-wider">
+              STATUS: {telemetry.lockState}
+            </span>
           </div>
 
-          {countdown !== null ? (
-            <span className="font-mono-ui rounded-brutal shadow-brutal-sm animate-pulse border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider">
-              AUTO-LOCK IN ~{countdown}s
-            </span>
-          ) : (
-            !isLocked &&
-            telemetry.autoLockEnabled &&
-            telemetry.doorState === 'OPEN' && (
-              <span className="font-mono-ui rounded-brutal shadow-brutal-sm border-2 border-[var(--ink)] bg-[var(--warning)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#241725]">
-                AUTO-LOCK PAUSED (DOOR OPEN)
-              </span>
-            )
-          )}
-        </div>
-
-        {/* Split Two-Column Controls */}
-        <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* LEFT: Auto-Lock Timer Controls */}
-          <div className="flex flex-col justify-between gap-4 lg:col-span-6">
-            {/* Timer Slider Container */}
-            <div className="rounded-brutal flex flex-1 flex-col justify-center border-2 border-[var(--ink)] bg-[var(--shade)] p-5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Timer className="h-4 w-4 text-[var(--accent)]" />
-                  <span className="font-mono-ui text-xs font-bold uppercase tracking-wider">
-                    AUTO-LOCK DURATION SLIDER
-                  </span>
-                </div>
-                <span className="font-mono-ui text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  {isEditingTimer
-                    ? 'ADJUSTING'
-                    : isCountdownActive
-                      ? 'COUNTING DOWN'
-                      : 'LOCKED IN'}
+          {/* Timer Slider Container */}
+          <div className="rounded-brutal flex flex-1 flex-col justify-center border-2 border-[var(--ink)] bg-[var(--shade)] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Timer className="h-4 w-4 text-[var(--accent)]" />
+                <span className="font-mono-ui text-xs font-bold uppercase tracking-wider">
+                  AUTO-LOCK DURATION SLIDER
                 </span>
               </div>
-
-              <input
-                type="range"
-                min={5}
-                max={60}
-                step={5}
-                disabled={!isEditingTimer || !telemetry.autoLockEnabled}
-                value={displayedDuration}
-                onChange={(e) => setDraftDuration(Number(e.target.value))}
-                aria-label="Auto-lock duration in seconds"
-                className="mt-5 w-full accent-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45"
-              />
-              <div className="font-mono-ui mt-2 flex justify-between text-[11px] font-bold uppercase text-[var(--muted)]">
-                <span>5s</span>
-                <span>30s</span>
-                <span>60s</span>
-              </div>
+              {countdown !== null ? (
+                <span className="font-mono-ui rounded-brutal animate-pulse border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                  AUTO-LOCK IN ~{countdown}s
+                </span>
+              ) : !isLocked &&
+                telemetry.autoLockEnabled &&
+                telemetry.doorState === 'OPEN' ? (
+                <span className="font-mono-ui rounded-brutal border-2 border-[var(--ink)] bg-[var(--warning)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#241725]">
+                  PAUSED (DOOR OPEN)
+                </span>
+              ) : (
+                <span className="font-mono-ui text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                  {isEditingTimer ? 'ADJUSTING' : 'LOCKED IN'}
+                </span>
+              )}
             </div>
 
-            {/* Current Timer + Enable/Disable + Set Timer */}
-            <div className="rounded-brutal flex items-center justify-between border-2 border-[var(--ink)] bg-[var(--shade)] px-4 py-3">
-              <span className="font-mono-ui text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
-                CURRENT TIMER
-              </span>
-              <span className="font-display text-2xl font-black">
-                {displayedDuration}s
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (telemetry.autoLockEnabled) setIsEditingTimer(false);
-                  onSendCommand({ autoLockEnabled: !telemetry.autoLockEnabled });
-                }}
-                className={cn(
-                  'btn-brutal-sm font-mono-ui flex h-12 items-center justify-center gap-2 px-4 text-xs font-bold uppercase tracking-wider',
-                  telemetry.autoLockEnabled
-                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                    : 'bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--shade)]',
-                )}
-              >
-                Auto-Lock: {telemetry.autoLockEnabled ? 'ON' : 'OFF'}
-              </button>
-
-              <button
-                type="button"
-                disabled={!telemetry.autoLockEnabled || isCountdownActive}
-                onClick={handleToggleEditTimer}
-                className={cn(
-                  'btn-brutal-sm font-mono-ui flex h-12 items-center justify-center gap-2 px-4 text-xs font-bold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-50',
-                  isEditingTimer
-                    ? 'bg-[var(--sage)] text-[#241725]'
-                    : 'bg-[var(--accent-soft)] text-[#241725]',
-                )}
-              >
-                {isEditingTimer ? (
-                  <>
-                    <Check className="h-4 w-4" />
-                    Save Timer
-                  </>
-                ) : (
-                  <>
-                    <SlidersHorizontal className="h-4 w-4" />
-                    Set Timer
-                  </>
-                )}
-              </button>
+            <input
+              type="range"
+              min={5}
+              max={60}
+              step={5}
+              disabled={!isEditingTimer || !telemetry.autoLockEnabled}
+              value={displayedDuration}
+              onChange={(e) => setDraftDuration(Number(e.target.value))}
+              aria-label="Auto-lock duration in seconds"
+              className="mt-5 w-full accent-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45"
+            />
+            <div className="font-mono-ui mt-2 flex justify-between text-[11px] font-bold uppercase text-[var(--muted)]">
+              <span>5s</span>
+              <span>30s</span>
+              <span>60s</span>
             </div>
           </div>
 
-          {/* RIGHT: Interactive Visual Lock Icon + Lock/Unlock Buttons */}
-          <div className="flex flex-col justify-between gap-4 lg:col-span-6">
+          {/* Current Timer Readout */}
+          <div className="rounded-brutal flex items-center justify-between border-2 border-[var(--ink)] bg-[var(--shade)] px-4 py-3">
+            <span className="font-mono-ui text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+              CURRENT TIMER
+            </span>
+            <span className="font-display text-2xl font-black">
+              {displayedDuration}s
+            </span>
+          </div>
+
+          {/* Enable/Disable + Set Timer */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
-              disabled={pendingCommand !== null}
-              onClick={() =>
-                onSendCommand({ command: isLocked ? 'UNLOCK' : 'LOCK' })
-              }
+              onClick={() => {
+                if (telemetry.autoLockEnabled) setIsEditingTimer(false);
+                onSendCommand({ autoLockEnabled: !telemetry.autoLockEnabled });
+              }}
               className={cn(
-                'btn-brutal flex flex-1 flex-col items-center justify-center gap-4 p-6 text-[#241725] disabled:cursor-wait disabled:opacity-80',
-                pendingCommand !== null
-                  ? 'bg-[var(--shade)] text-[var(--ink)]'
-                  : isLocked
-                    ? 'bg-[var(--sage)]'
-                    : 'bg-[var(--warning)]',
+                'btn-brutal-sm font-mono-ui flex h-12 items-center justify-center gap-2 px-4 text-xs font-bold uppercase tracking-wider',
+                telemetry.autoLockEnabled
+                  ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                  : 'bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--shade)]',
               )}
             >
-              <motion.div
-                key={telemetry.lockState}
-                initial={{ scale: 0.85, rotate: isLocked ? -12 : 12 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-                className="rounded-brutal shadow-brutal-sm flex h-24 w-24 items-center justify-center border-2 border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] sm:h-28 sm:w-28"
-              >
-                {isLocked ? (
-                  <Lock className="h-12 w-12 sm:h-14 sm:w-14" />
-                ) : (
-                  <Unlock className="h-12 w-12 sm:h-14 sm:w-14" />
-                )}
-              </motion.div>
-
-              <div className="text-center">
-                <p className="font-display text-2xl font-black uppercase tracking-tight">
-                  {pendingCommand === 'LOCK'
-                    ? 'LOCKING...'
-                    : pendingCommand === 'UNLOCK'
-                      ? 'UNLOCKING...'
-                      : isLocked
-                        ? 'DEADBOLT ENGAGED'
-                        : 'DEADBOLT RETRACTED'}
-                </p>
-                <p className="font-mono-ui mt-1 text-[11px] font-bold uppercase tracking-wider opacity-80">
-                  {pendingCommand !== null
-                    ? 'WAITING FOR ESP32...'
-                    : isLocked
-                      ? 'TAP ICON TO UNLOCK (0°)'
-                      : 'TAP ICON TO LOCK (90°)'}
-                </p>
-              </div>
+              Auto-Lock: {telemetry.autoLockEnabled ? 'ON' : 'OFF'}
             </button>
 
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                disabled={isLocked || pendingCommand !== null}
-                onClick={() => onSendCommand({ command: 'LOCK' })}
-                className={cn(
-                  'font-display rounded-brutal flex h-14 items-center justify-center gap-2 border-2 border-[var(--ink)] px-4 text-sm font-bold transition-all sm:text-base',
-                  isLocked
-                    ? 'cursor-not-allowed bg-[var(--sage)] text-[#241725] opacity-90 shadow-none'
-                    : pendingCommand !== null
-                      ? 'cursor-wait bg-[var(--shade)] text-[var(--ink-soft)] opacity-75 shadow-none'
-                      : 'btn-brutal bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-strong)]',
-                )}
-              >
-                <Lock className="h-4 w-4 sm:h-5 sm:w-5" />
-                {pendingCommand === 'LOCK'
-                  ? 'Locking...'
-                  : isLocked
-                    ? 'Locked'
-                    : 'Lock'}
-              </button>
-              <button
-                type="button"
-                disabled={!isLocked || pendingCommand !== null}
-                onClick={() => onSendCommand({ command: 'UNLOCK' })}
-                className={cn(
-                  'font-display rounded-brutal flex h-14 items-center justify-center gap-2 border-2 border-[var(--ink)] px-4 text-sm font-bold text-[#241725] transition-all sm:text-base',
-                  !isLocked
-                    ? 'cursor-not-allowed bg-[var(--warning)] opacity-90 shadow-none'
-                    : pendingCommand !== null
-                      ? 'cursor-wait bg-[var(--shade)] text-[var(--ink-soft)] opacity-75 shadow-none'
-                      : 'btn-brutal bg-[var(--accent-soft)]',
-                )}
-              >
-                <Unlock className="h-4 w-4 sm:h-5 sm:w-5" />
-                {pendingCommand === 'UNLOCK'
-                  ? 'Unlocking...'
-                  : !isLocked
-                    ? 'Unlocked'
-                    : 'Unlock'}
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={!telemetry.autoLockEnabled || isCountdownActive}
+              onClick={handleToggleEditTimer}
+              className={cn(
+                'btn-brutal-sm font-mono-ui flex h-12 items-center justify-center gap-2 px-4 text-xs font-bold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-50',
+                isEditingTimer
+                  ? 'bg-[var(--sage)] text-[#241725]'
+                  : 'bg-[var(--accent-soft)] text-[#241725]',
+              )}
+            >
+              {isEditingTimer ? (
+                <>
+                  <Check className="h-4 w-4" />
+                  Save Timer
+                </>
+              ) : (
+                <>
+                  <SlidersHorizontal className="h-4 w-4" />
+                  Set Timer
+                </>
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Bottom Status Bar */}
-        <div
-          className={cn(
-            'rounded-brutal flex flex-wrap items-center justify-between gap-2 border-2 border-[var(--ink)] px-4 py-3 text-[#241725]',
-            isLocked ? 'bg-[var(--sage)]' : 'bg-[var(--warning)]',
-          )}
-        >
-          <span className="font-mono-ui flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-            {isLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
-            SERVO POSITION: {isLocked ? '90° ENGAGED' : '0° RETRACTED'}
-          </span>
-          <span className="font-mono-ui text-xs font-bold uppercase tracking-wider">
-            STATUS: {telemetry.lockState}
-          </span>
+        {/* RIGHT: Massive Floating Lock/Unlock Icon + Manual Lock/Unlock Buttons */}
+        <div className="flex flex-col justify-between gap-4 lg:col-span-6">
+          <motion.button
+            type="button"
+            aria-label={isLocked ? 'Unlock Deadbolt' : 'Lock Deadbolt'}
+            disabled={pendingCommand !== null}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.94 }}
+            onClick={() =>
+              onSendCommand({ command: isLocked ? 'UNLOCK' : 'LOCK' })
+            }
+            className="flex flex-1 cursor-pointer items-center justify-center border-0 bg-transparent p-4 focus:outline-none disabled:cursor-wait disabled:opacity-60"
+          >
+            <motion.div
+              key={`${lockLabel}-${doorLabel}-${themeLabel}`}
+              initial={{ scale: 0.88, opacity: 0.7 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+              className={cn(
+                'transition-opacity',
+                pendingCommand !== null && 'animate-pulse opacity-65',
+              )}
+            >
+              <img
+                src={stateImageSrc}
+                alt={`${lockLabel} and Door ${doorLabel}`}
+                className="h-52 w-52 object-contain select-none sm:h-64 sm:w-64 lg:h-72 lg:w-72"
+              />
+            </motion.div>
+          </motion.button>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              disabled={isLocked || pendingCommand !== null}
+              onClick={() => onSendCommand({ command: 'LOCK' })}
+              className={cn(
+                'font-display rounded-brutal flex h-14 items-center justify-center gap-2 border-2 border-[var(--ink)] px-4 text-sm font-bold transition-all sm:text-base',
+                isLocked
+                  ? 'cursor-not-allowed bg-[var(--sage)] text-[#241725] opacity-90 shadow-none'
+                  : pendingCommand !== null
+                    ? 'cursor-wait bg-[var(--shade)] text-[var(--ink-soft)] opacity-75 shadow-none'
+                    : 'btn-brutal bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-strong)]',
+              )}
+            >
+              <Lock className="h-4 w-4 sm:h-5 sm:w-5" />
+              {pendingCommand === 'LOCK'
+                ? 'Locking...'
+                : isLocked
+                  ? 'Locked'
+                  : 'Lock'}
+            </button>
+            <button
+              type="button"
+              disabled={!isLocked || pendingCommand !== null}
+              onClick={() => onSendCommand({ command: 'UNLOCK' })}
+              className={cn(
+                'font-display rounded-brutal flex h-14 items-center justify-center gap-2 border-2 border-[var(--ink)] px-4 text-sm font-bold text-[#241725] transition-all sm:text-base',
+                !isLocked
+                  ? 'cursor-not-allowed bg-[var(--warning)] opacity-90 shadow-none'
+                  : pendingCommand !== null
+                    ? 'cursor-wait bg-[var(--shade)] text-[var(--ink-soft)] opacity-75 shadow-none'
+                    : 'btn-brutal bg-[var(--accent-soft)]',
+              )}
+            >
+              <Unlock className="h-4 w-4 sm:h-5 sm:w-5" />
+              {pendingCommand === 'UNLOCK'
+                ? 'Unlocking...'
+                : !isLocked
+                  ? 'Unlocked'
+                  : 'Unlock'}
+            </button>
+          </div>
         </div>
       </div>
     </section>

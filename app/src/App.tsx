@@ -36,7 +36,7 @@ export function App() {
     document.documentElement.classList.toggle('dark', isDark);
     const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (favicon) {
-      favicon.href = isDark ? '/Kandado - Dark.png' : '/Kandado - Light.png';
+      favicon.href = isDark ? '/Logo/Kandado-Dark.png' : '/Logo/Kandado-Light.png';
     }
   }, [isDark]);
 
@@ -97,6 +97,7 @@ export function App() {
                 telemetry={telemetry}
                 pendingCommand={pendingCommand}
                 unlockedAt={unlockedAt}
+                isDark={isDark}
                 onSendCommand={sendCommand}
               />
             )}
