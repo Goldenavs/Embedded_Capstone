@@ -15,6 +15,7 @@ interface NavbarProps {
   onTabChange: (tab: NavTabId) => void;
   connectionStatus: MqttConnectionStatus;
   isDark: boolean;
+  alarmActive: boolean;
   onToggleTheme: () => void;
 }
 
@@ -30,24 +31,29 @@ export function Navbar({
   onTabChange,
   connectionStatus,
   isDark,
+  alarmActive,
   onToggleTheme,
 }: NavbarProps) {
+  const logoSrc = isDark ? '/Logo/Kandado-Dark.png' : '/Logo/Kandado-Light.png';
+
   return (
     <>
       {/* Top Navbar (Desktop & Compact Mobile Header) */}
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--canvas)]">
         <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
-            <div className="rounded-brutal shadow-brutal-sm flex h-8 w-8 items-center justify-center border-2 border-[var(--ink)] bg-[var(--accent)] text-[var(--accent-ink)]">
-              <Lock className="h-4 w-4" />
-            </div>
+            <img
+              src={logoSrc}
+              alt="Kandado"
+              className="rounded-brutal shadow-brutal-sm h-9 w-9 border-2 border-[var(--ink)] bg-[var(--paper)] object-contain p-0.5"
+            />
             <span className="font-display text-lg font-black tracking-[-0.03em]">
-              CPE461 Capstone
+              Kandado
             </span>
           </div>
 
           {/* Desktop Tab Navigation */}
-          <nav aria-label="Primary" className="hidden items-center gap-1.5 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-3 md:flex lg:gap-5">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
               const isActive = activeTab === id;
               return (
@@ -56,7 +62,7 @@ export function Navbar({
                   type="button"
                   onClick={() => onTabChange(id)}
                   className={cn(
-                    'font-mono-ui rounded-brutal relative flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors',
+                    'font-mono-ui rounded-brutal relative flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors',
                     isActive
                       ? 'text-[var(--accent-ink)]'
                       : 'text-[var(--ink-soft)] hover:text-[var(--ink)]',
@@ -71,6 +77,15 @@ export function Navbar({
                   )}
                   <Icon className="relative z-10 h-3.5 w-3.5" />
                   <span className="relative z-10">{label}</span>
+                  {id === 'security' && alarmActive && (
+                    <span
+                      aria-label="Alarm active"
+                      className="relative z-10 flex h-2.5 w-2.5"
+                    >
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--danger)] opacity-75" />
+                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[var(--ink)] bg-[var(--danger)]" />
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -137,6 +152,15 @@ export function Navbar({
                 )}
                 <Icon className="relative z-10 h-4 w-4" />
                 <span className="relative z-10">{label}</span>
+                {id === 'security' && alarmActive && (
+                  <span
+                    aria-label="Alarm active"
+                    className="absolute top-1.5 right-3 z-10 flex h-2.5 w-2.5"
+                  >
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--danger)] opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[var(--ink)] bg-[var(--danger)]" />
+                  </span>
+                )}
               </button>
             );
           })}
