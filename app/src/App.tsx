@@ -34,11 +34,15 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (favicon) {
+      favicon.href = isDark ? '/Kandado - Dark.png' : '/Kandado - Light.png';
+    }
   }, [isDark]);
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--canvas)] pb-20 text-[var(--ink)] md:pb-0">
-      <AnimatePresence>{showSplash && <SplashScreen />}</AnimatePresence>
+      <AnimatePresence>{showSplash && <SplashScreen isDark={isDark} />}</AnimatePresence>
 
       <Navbar
         activeTab={activeTab}

@@ -32,17 +32,21 @@ export function Navbar({
   isDark,
   onToggleTheme,
 }: NavbarProps) {
+  const logoSrc = isDark ? '/Kandado - Dark.png' : '/Kandado - Light.png';
+
   return (
     <>
       {/* Top Navbar (Desktop & Compact Mobile Header) */}
       <header className="sticky top-0 z-30 border-b-2 border-[var(--ink)] bg-[var(--canvas)]">
         <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
-            <div className="rounded-brutal shadow-brutal-sm flex h-8 w-8 items-center justify-center border-2 border-[var(--ink)] bg-[var(--accent)] text-[var(--accent-ink)]">
-              <Lock className="h-4 w-4" />
-            </div>
+            <img
+              src={logoSrc}
+              alt="Kandado"
+              className="rounded-brutal shadow-brutal-sm h-9 w-9 border-2 border-[var(--ink)] bg-[var(--paper)] object-contain p-0.5"
+            />
             <span className="font-display text-lg font-black tracking-[-0.03em]">
-              CPE461 Capstone
+              Kandado
             </span>
           </div>
 
