@@ -122,22 +122,8 @@ export function SecurityAlarmCard({
             </p>
           </div>
 
-          {/* Door, Buzzer & Alarm System Telemetry Strip */}
+          {/* Buzzer, Door & Lock Telemetry Strip */}
           <div className="grid grid-cols-3 gap-3">
-            <div
-              className={cn(
-                'rounded-brutal flex h-14 items-center justify-between border-2 border-[var(--ink)] px-3.5 text-[#241725]',
-                isClosed ? 'bg-[var(--sage)]' : 'bg-[var(--warning)]',
-              )}
-            >
-              <span className="font-mono-ui text-[11px] font-bold uppercase tracking-wider opacity-80">
-                DOOR
-              </span>
-              <span className="font-display text-sm font-black uppercase sm:text-base">
-                {telemetry.doorState}
-              </span>
-            </div>
-
             <div
               className={cn(
                 'rounded-brutal flex h-14 items-center justify-between border-2 border-[var(--ink)] px-3.5',
@@ -161,22 +147,31 @@ export function SecurityAlarmCard({
 
             <div
               className={cn(
-                'rounded-brutal flex h-14 items-center justify-between border-2 border-[var(--ink)] px-3.5',
-                alarmEnabled
-                  ? 'bg-[var(--sage)] text-[#241725]'
-                  : 'bg-[var(--shade)]',
+                'rounded-brutal flex h-14 items-center justify-between border-2 border-[var(--ink)] px-3.5 text-[#241725]',
+                isClosed ? 'bg-[var(--sage)]' : 'bg-[var(--warning)]',
               )}
             >
-              <span
-                className={cn(
-                  'font-mono-ui text-[11px] font-bold uppercase tracking-wider',
-                  alarmEnabled ? 'opacity-80' : 'text-[var(--muted)]',
-                )}
-              >
-                SYSTEM
+              <span className="font-mono-ui text-[11px] font-bold uppercase tracking-wider opacity-80">
+                DOOR
               </span>
               <span className="font-display text-sm font-black uppercase sm:text-base">
-                {alarmEnabled ? 'ARMED' : 'OFF'}
+                {telemetry.doorState}
+              </span>
+            </div>
+
+            <div
+              className={cn(
+                'rounded-brutal flex h-14 items-center justify-between border-2 border-[var(--ink)] px-3.5 text-[#241725]',
+                telemetry.lockState === 'LOCKED'
+                  ? 'bg-[var(--sage)]'
+                  : 'bg-[var(--warning)]',
+              )}
+            >
+              <span className="font-mono-ui text-[11px] font-bold uppercase tracking-wider opacity-80">
+                LOCK
+              </span>
+              <span className="font-display text-sm font-black uppercase sm:text-base">
+                {telemetry.lockState}
               </span>
             </div>
           </div>
