@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion';
 import {
-  BellOff,
-  BellRing,
   Check,
+  ShieldCheck,
+  ShieldOff,
+  Siren,
   SlidersHorizontal,
   Timer,
   VolumeX,
@@ -367,9 +368,11 @@ export function SecurityAlarmCard({
               }
             >
               {telemetry.alarmActive ? (
-                <BellRing className="h-44 w-44 stroke-[1.75] text-[var(--danger)] sm:h-56 sm:w-56" />
+                <Siren className="h-44 w-44 stroke-[1.75] text-[var(--danger)] sm:h-56 sm:w-56" />
+              ) : alarmEnabled ? (
+                <ShieldCheck className="h-44 w-44 stroke-[1.75] text-[var(--sage)] sm:h-56 sm:w-56" />
               ) : (
-                <BellOff className="h-44 w-44 stroke-[1.75] text-[var(--muted)] sm:h-56 sm:w-56" />
+                <ShieldOff className="h-44 w-44 stroke-[1.75] text-[var(--muted)] sm:h-56 sm:w-56" />
               )}
             </motion.div>
           </motion.button>
