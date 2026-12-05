@@ -51,7 +51,7 @@ export function Navbar({
           </div>
 
           {/* Desktop Tab Navigation */}
-          <nav aria-label="Primary" className="hidden items-center gap-1.5 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-3 md:flex lg:gap-5">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
               const isActive = activeTab === id;
               return (
@@ -60,7 +60,7 @@ export function Navbar({
                   type="button"
                   onClick={() => onTabChange(id)}
                   className={cn(
-                    'font-mono-ui rounded-brutal relative flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors',
+                    'font-mono-ui rounded-brutal relative flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors',
                     isActive
                       ? 'text-[var(--accent-ink)]'
                       : 'text-[var(--ink-soft)] hover:text-[var(--ink)]',

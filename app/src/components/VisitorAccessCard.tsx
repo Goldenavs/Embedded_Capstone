@@ -44,10 +44,7 @@ export function VisitorAccessCard({
         {/* 1. Upper Row */}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <span className="font-mono-ui rounded-brutal inline-block border-2 border-[var(--ink)] bg-[var(--accent-wash)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink)]">
-              MEMBER 3 · DOORBELL & SSD1306 OLED
-            </span>
-            <h1 className="font-display mt-2 text-3xl font-black tracking-[-0.03em] sm:text-4xl">
+            <h1 className="font-display text-3xl font-black tracking-[-0.03em] sm:text-4xl">
               {visitorPromptActive ? 'VISITOR AT DOOR' : 'VISITOR ACCESS'}
             </h1>
             <p className="mt-1 text-sm text-[var(--ink-soft)]">
