@@ -242,7 +242,7 @@ export function LockControlCard({
         >
           <span className="font-mono-ui flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
             {isLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
-            SERVO POSITION: {isLocked ? '0° ENGAGED' : '90° RETRACTED'}
+            SERVO POSITION: {isLocked ? '90° ENGAGED' : '0° RETRACTED'}
           </span>
           <span className="font-mono-ui text-xs font-bold uppercase tracking-wider">
             STATUS: {telemetry.lockState}

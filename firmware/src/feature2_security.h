@@ -17,7 +17,7 @@
 //   "ajarTimeoutSec" field -> setAjarTimeoutSec(doc["ajarTimeoutSec"]);
 // (Setting alarmActive = false directly also works; the buzzer still shuts off.)
 
-constexpr unsigned long REED_DEBOUNCE_MS = 50;   // reed contacts can bounce briefly
+constexpr unsigned long REED_DEBOUNCE_MS = 250;  // filter mechanical button/door chatter
 constexpr unsigned long ALARM_PULSE_MS = 250;    // buzzer on/off half-period
 constexpr int AJAR_TIMEOUT_MIN_SEC = 5;
 constexpr int AJAR_TIMEOUT_MAX_SEC = 300;

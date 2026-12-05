@@ -34,12 +34,12 @@ inline void applyLockState(LockState newState, const char* source) {
   currentLockState = newState;
 
   if (currentLockState == LOCKED) {
-    deadboltServo.write(0);
+    deadboltServo.write(90);
     digitalWrite(PIN_LED_RED, HIGH);
     digitalWrite(PIN_LED_GREEN, LOW);
     updateDisplay("State: LOCKED", "System Guarded");
   } else {
-    deadboltServo.write(90);
+    deadboltServo.write(0);
     digitalWrite(PIN_LED_RED, LOW);
     digitalWrite(PIN_LED_GREEN, HIGH);
     unlockedTimestamp = millis();
